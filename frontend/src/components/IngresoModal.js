@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import { getTodayInputDate, toInputDate } from '../utils/formatters';
+import { TIPOS_INGRESO } from '../utils/registro';
 import toast from 'react-hot-toast';
 
 const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
@@ -11,6 +12,7 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
     monto: '',
     descripcion: '',
     fecha: getTodayInputDate(),
+    tipo: '',
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -21,12 +23,14 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
         monto: ingreso.monto,
         descripcion: ingreso.descripcion,
         fecha: toInputDate(ingreso.fecha),
+        tipo: ingreso.tipo || '',
       });
     } else {
       setFormData({
         monto: '',
         descripcion: '',
         fecha: getTodayInputDate(),
+        tipo: '',
       });
     }
     setErrors({});
@@ -85,6 +89,7 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
           monto: parseFloat(formData.monto),
           descripcion: formData.descripcion.trim(),
           fecha: formData.fecha,
+          tipo: formData.tipo || null,
         });
         toast.success('Ingreso actualizado exitosamente');
       } else {
@@ -93,6 +98,7 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
           monto: parseFloat(formData.monto),
           descripcion: formData.descripcion.trim(),
           fecha: formData.fecha,
+          tipo: formData.tipo || null,
         });
         toast.success('Ingreso creado exitosamente');
       }
@@ -180,6 +186,15 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
                     {errors.descripcion && (
                       <p className="mt-1 text-sm text-danger-600">{errors.descripcion}</p>
                     )}
+                  </div>
+
+                  {/* Tipo */}
+                  <div>
+                    <label className="form-label">Tipo <span className="font-normal text-neutral-400">(opcional)</span></label>
+                    <select name="tipo" value={formData.tipo} onChange={handleChange} className="form-input">
+                      <option value="">Sin tipo</option>
+                      {TIPOS_INGRESO.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    </select>
                   </div>
 
                   {/* Fecha */}

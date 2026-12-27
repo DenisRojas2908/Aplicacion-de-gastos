@@ -2,7 +2,16 @@ const pool = require('../config/database');
 
 class Categoria {
   static async obtenerTodas() {
-    const query = 'SELECT * FROM categorias ORDER BY nombre';
+    const query = `
+      SELECT c.*, COALESCE(
+        (SELECT json_agg(json_build_object('id', s.id, 'nombre', s.nombre) ORDER BY s.id)
+         FROM subcategorias s
+         WHERE s.categoria_id = c.id AND s.activo),
+        '[]'
+      ) AS subcategorias
+      FROM categorias c
+      ORDER BY c.nombre
+    `;
     const result = await pool.query(query);
     return result.rows;
   }

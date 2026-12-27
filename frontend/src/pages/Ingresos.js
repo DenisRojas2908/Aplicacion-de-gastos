@@ -9,6 +9,7 @@ import axios from '../utils/axios';
 import LoadingSpinner from '../components/LoadingSpinner';
 import IngresoModal from '../components/IngresoModal';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import { TIPOS_INGRESO, getLabel } from '../utils/registro';
 import toast from 'react-hot-toast';
 
 const Ingresos = () => {
@@ -179,7 +180,7 @@ const Ingresos = () => {
                   <div>
                     <h3 className="font-medium text-neutral-800">{ingreso.descripcion}</h3>
                     <p className="text-sm text-neutral-500">
-                      {formatDate(ingreso.fecha)}
+                      {[formatDate(ingreso.fecha), getLabel(TIPOS_INGRESO, ingreso.tipo)].filter(Boolean).join(' • ')}
                     </p>
                   </div>
                 </div>

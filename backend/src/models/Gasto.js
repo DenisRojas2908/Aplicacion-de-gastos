@@ -1,7 +1,7 @@
 const pool = require('../config/database');
 
 class Gasto {
-  static async crear({ usuarioId, categoriaId, metodoPagoId, monto, descripcion, fecha }) {
+  static async crear({ usuarioId, categoriaId, metodoPagoId, monto, descripcion, fecha, subcategoriaId, conQuien }) {
     // CORRECCIÓN 1: Manejo robusto de fechas
     // Si no hay fecha, usamos la de hoy.
     const fechaInput = fecha || new Date();
@@ -13,22 +13,71 @@ class Gasto {
     const anio = fechaObj.getUTCFullYear();
 
     const query = `
-      INSERT INTO gastos (usuario_id, categoria_id, metodo_pago_id, monto, descripcion, fecha, mes, anio)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO gastos (usuario_id, categoria_id, metodo_pago_id, monto, descripcion, fecha, mes, anio, subcategoria_id, con_quien)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
     `;
     // Usamos fechaInput directo
-    const values = [usuarioId, categoriaId, metodoPagoId, monto, descripcion, fechaInput, mes, anio];
+    const values = [usuarioId, categoriaId, metodoPagoId, monto, descripcion, fechaInput, mes, anio, subcategoriaId || null, conQuien || null];
     const result = await pool.query(query, values);
     return result.rows[0];
+  }
+
+  // Un solo INSERT: se guardan todos los gastos o ninguno.
+  static async crearLote(usuarioId, gastos) {
+    const values = [usuarioId];
+    const filas = gastos.map((g) => {
+      const p = [g.categoriaId, g.metodoPagoId, g.monto, g.descripcion, g.fecha, g.subcategoriaId || null, g.conQuien || null]
+        .map((valor) => `$${values.push(valor)}`);
+      return `($1, ${p[0]}, ${p[1]}, ${p[2]}, ${p[3]}, ${p[4]}::date,
+        EXTRACT(MONTH FROM ${p[4]}::date), EXTRACT(YEAR FROM ${p[4]}::date), ${p[5]}, ${p[6]})`;
+    });
+    const query = `
+      INSERT INTO gastos (usuario_id, categoria_id, metodo_pago_id, monto, descripcion, fecha, mes, anio, subcategoria_id, con_quien)
+      VALUES ${filas.join(', ')}
+      RETURNING id
+    `;
+    const result = await pool.query(query, values);
+    return result.rowCount;
+  }
+
+  // Descripciones ya usadas, con su clasificación más reciente, para autocompletar.
+  static async obtenerSugerencias(usuarioId) {
+    const sugerenciasQuery = `
+      SELECT DISTINCT ON (LOWER(TRIM(descripcion)))
+             TRIM(descripcion) AS descripcion, monto, categoria_id, subcategoria_id, con_quien,
+             COUNT(*) FILTER (WHERE fecha >= CURRENT_DATE - 90)
+               OVER (PARTITION BY LOWER(TRIM(descripcion)))::int AS usos_recientes
+      FROM gastos
+      WHERE usuario_id = $1 AND fecha >= CURRENT_DATE - 365 AND TRIM(descripcion) <> ''
+      ORDER BY LOWER(TRIM(descripcion)), fecha DESC, id DESC
+    `;
+    // El medio de pago cambia con el tiempo: se sugiere el más usado del último mes.
+    const metodoQuery = `
+      SELECT metodo_pago_id
+      FROM gastos
+      WHERE usuario_id = $1 AND fecha >= CURRENT_DATE - 30
+      GROUP BY metodo_pago_id
+      ORDER BY COUNT(*) DESC
+      LIMIT 1
+    `;
+    const [sugerencias, metodo] = await Promise.all([
+      pool.query(sugerenciasQuery, [usuarioId]),
+      pool.query(metodoQuery, [usuarioId])
+    ]);
+    return {
+      sugerencias: sugerencias.rows.sort((a, b) => b.usos_recientes - a.usos_recientes),
+      metodoPagoHabitualId: metodo.rows[0]?.metodo_pago_id || null
+    };
   }
 
   static async obtenerPorUsuario(usuarioId, filtros = {}) {
     let query = `
       SELECT g.*, c.nombre as categoria_nombre, c.icono as categoria_icono, c.color as categoria_color,
-             mp.nombre as metodo_pago_nombre, mp.icono as metodo_pago_icono
+             mp.nombre as metodo_pago_nombre, mp.icono as metodo_pago_icono, s.nombre as subcategoria_nombre
       FROM gastos g
       JOIN categorias c ON g.categoria_id = c.id
+      LEFT JOIN subcategorias s ON g.subcategoria_id = s.id
       JOIN metodos_pago mp ON g.metodo_pago_id = mp.id
       WHERE g.usuario_id = $1
     `;
@@ -69,9 +118,10 @@ class Gasto {
   static async obtenerPorId(id, usuarioId) {
     const query = `
       SELECT g.*, c.nombre as categoria_nombre, c.icono as categoria_icono, c.color as categoria_color,
-             mp.nombre as metodo_pago_nombre, mp.icono as metodo_pago_icono
+             mp.nombre as metodo_pago_nombre, mp.icono as metodo_pago_icono, s.nombre as subcategoria_nombre
       FROM gastos g
       JOIN categorias c ON g.categoria_id = c.id
+      LEFT JOIN subcategorias s ON g.subcategoria_id = s.id
       JOIN metodos_pago mp ON g.metodo_pago_id = mp.id
       WHERE g.id = $1 AND g.usuario_id = $2
     `;
@@ -88,6 +138,23 @@ class Gasto {
       paramIndex++;
       campos.push(`categoria_id = $${paramIndex}`);
       values.push(datos.categoriaId);
+
+      // Clientes sin subcategorías (app Android anterior): al cambiar de categoría, la anterior ya no aplica.
+      if (datos.subcategoriaId === undefined) {
+        campos.push(`subcategoria_id = CASE WHEN categoria_id = $${paramIndex} THEN subcategoria_id END`);
+      }
+    }
+
+    if (datos.subcategoriaId !== undefined) {
+      paramIndex++;
+      campos.push(`subcategoria_id = $${paramIndex}`);
+      values.push(datos.subcategoriaId);
+    }
+
+    if (datos.conQuien !== undefined) {
+      paramIndex++;
+      campos.push(`con_quien = $${paramIndex}`);
+      values.push(datos.conQuien);
     }
 
     if (datos.metodoPagoId !== undefined) {
