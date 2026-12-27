@@ -1,12 +1,15 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
-// Sin JWT_SECRET, cualquiera que lea este repositorio podría falsificar tokens.
-if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
-  throw new Error('Falta la variable de entorno JWT_SECRET');
+// Valor de ejemplo, solo para desarrollo: es público porque está en este repositorio.
+const JWT_SECRET_EJEMPLO = 'tu_secreto_jwt_muy_seguro';
+const JWT_SECRET = process.env.JWT_SECRET || JWT_SECRET_EJEMPLO;
+
+// Con el valor de ejemplo, cualquiera podría falsificar tokens y entrar a una cuenta.
+if (process.env.NODE_ENV === 'production' && JWT_SECRET === JWT_SECRET_EJEMPLO) {
+  throw new Error('Configura JWT_SECRET con un valor propio y aleatorio');
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || 'tu_secreto_jwt_muy_seguro';
 const JWT_EXPIRES_IN = '7d';
 
 const hashPassword = async (password) => {
