@@ -7,6 +7,8 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Gastos from './pages/Gastos';
 import Ingresos from './pages/Ingresos';
+import Prestamos from './pages/Prestamos';
+import RevisarPrestamos from './pages/RevisarPrestamos';
 import Reportes from './pages/Reportes';
 import LoadingSpinner from './components/LoadingSpinner';
 
@@ -42,6 +44,8 @@ function App() {
             <Route index element={<Dashboard />} />
             <Route path="gastos" element={<Gastos />} />
             <Route path="ingresos" element={<Ingresos />} />
+            <Route path="prestamos" element={<Prestamos />} />
+            <Route path="prestamos/revisar" element={<RevisarPrestamos />} />
             <Route path="reportes" element={<Reportes />} />
           </Route>
 

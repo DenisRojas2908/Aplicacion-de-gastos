@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
@@ -60,7 +61,9 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago, s
 
   const frecuentes = sugerencias.filter(s => s.usos_recientes >= 2).slice(0, 8);
   const subcategorias = categorias.find(c => c.id === Number(formData.categoriaId))?.subcategorias || [];
-  const esCategoriaPareja = categorias.find(c => c.id === Number(formData.categoriaId))?.nombre === 'Pareja';
+  const categoriaElegida = categorias.find(c => c.id === Number(formData.categoriaId))?.nombre;
+  const esCategoriaPareja = categoriaElegida === 'Pareja';
+  const esCategoriaPrestamo = ['Préstamos a terceros', 'Deudas'].includes(categoriaElegida);
 
   const usarFrecuente = (sugerencia) => {
     setFormData(prev => ({
@@ -296,6 +299,12 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago, s
                   {esCategoriaPareja && (
                     <p className="rounded-lg bg-primary-50 p-3 text-sm text-primary-800">
                       Tip: elige qué compraste (Comida, Entretenimiento…) y marca «Pareja» abajo. Así verás ambos totales.
+                    </p>
+                  )}
+
+                  {esCategoriaPrestamo && (
+                    <p className="rounded-lg bg-primary-50 p-3 text-sm text-primary-800">
+                      ¿Es dinero que prestaste o que debías? <Link to="/prestamos" className="font-medium underline">Anótalo en Préstamos</Link> para que no cuente como gasto.
                     </p>
                   )}
 
