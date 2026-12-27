@@ -184,3 +184,16 @@ CREATE TRIGGER update_usuarios_updated_at BEFORE UPDATE ON usuarios FOR EACH ROW
 CREATE TRIGGER update_ingresos_updated_at BEFORE UPDATE ON ingresos FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_gastos_updated_at BEFORE UPDATE ON gastos FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_presupuestos_updated_at BEFORE UPDATE ON presupuestos FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ========================================
+-- SEGURIDAD (SUPABASE)
+-- ========================================
+
+-- Sin políticas, RLS cierra el acceso con la clave pública (anon) de Supabase.
+-- El backend no se ve afectado: se conecta como postgres, dueño de las tablas.
+ALTER TABLE usuarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE categorias ENABLE ROW LEVEL SECURITY;
+ALTER TABLE metodos_pago ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ingresos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE gastos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE presupuestos ENABLE ROW LEVEL SECURITY;
