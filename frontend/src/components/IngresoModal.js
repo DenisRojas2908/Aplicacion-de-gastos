@@ -3,13 +3,14 @@ import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
+import { getTodayInputDate, toInputDate } from '../utils/formatters';
 import toast from 'react-hot-toast';
 
 const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
   const [formData, setFormData] = useState({
     monto: '',
     descripcion: '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getTodayInputDate(),
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -19,13 +20,13 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
       setFormData({
         monto: ingreso.monto,
         descripcion: ingreso.descripcion,
-        fecha: ingreso.fecha,
+        fecha: toInputDate(ingreso.fecha),
       });
     } else {
       setFormData({
         monto: '',
         descripcion: '',
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: getTodayInputDate(),
       });
     }
     setErrors({});

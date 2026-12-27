@@ -32,7 +32,13 @@ export const AuthProvider = ({ children }) => {
       setUser(response.data);
     } catch (error) {
       console.error('Error al obtener usuario:', error);
-      logout();
+      // Solo se cierra la sesión si el token fue rechazado. Ante un fallo de red
+      // o del servidor se conserva, para no obligar a iniciar sesión otra vez.
+      if ([401, 403].includes(error.response?.status)) {
+        logout();
+      } else {
+        toast.error('No se pudo conectar con el servidor. Recarga la página.');
+      }
     } finally {
       setLoading(false);
     }
@@ -41,9 +47,9 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const response = await axios.post('/auth/login', { email, password });
-      const { user, token } = response.data;
+      const { usuario, token } = response.data;
       
-      setUser(user);
+      setUser(usuario);
       setToken(token);
       localStorage.setItem('token', token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;

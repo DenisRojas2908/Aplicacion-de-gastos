@@ -30,8 +30,8 @@ router.post('/', authenticateToken, [
   body('metodoPagoId').isInt().withMessage('El método de pago es requerido'),
   body('monto').isFloat({ min: 0 }).withMessage('El monto debe ser un número positivo'),
   body('descripcion').trim().isLength({ min: 1 }).withMessage('La descripción es requerida'),
-  // Hemos hecho la fecha opcional en el validator, la manejamos abajo
-  body('fecha').optional()
+  // La fecha es opcional (abajo se usa la actual), pero si llega debe ser válida
+  body('fecha').optional({ values: 'falsy' }).isISO8601().withMessage('La fecha debe ser válida')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -78,7 +78,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
 router.put('/:id', authenticateToken, [
   body('monto').optional().isFloat({ min: 0 }).withMessage('El monto debe ser un número positivo'),
   body('descripcion').optional().trim().isLength({ min: 1 }).withMessage('La descripción no puede estar vacía'),
-  body('fecha').optional()
+  body('fecha').optional().isISO8601().withMessage('La fecha debe ser válida')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);

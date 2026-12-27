@@ -3,6 +3,7 @@ import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
+import { getTodayInputDate, toInputDate } from '../utils/formatters';
 import toast from 'react-hot-toast';
 
 const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago }) => {
@@ -11,7 +12,7 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
     metodoPagoId: '',
     monto: '',
     descripcion: '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getTodayInputDate(),
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -23,7 +24,7 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
         metodoPagoId: gasto.metodo_pago_id,
         monto: gasto.monto,
         descripcion: gasto.descripcion,
-        fecha: gasto.fecha,
+        fecha: toInputDate(gasto.fecha),
       });
     } else {
       setFormData({
@@ -31,7 +32,7 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
         metodoPagoId: '',
         monto: '',
         descripcion: '',
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: getTodayInputDate(),
       });
     }
     setErrors({});

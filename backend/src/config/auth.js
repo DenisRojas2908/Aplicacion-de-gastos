@@ -1,6 +1,11 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 
+// Sin JWT_SECRET, cualquiera que lea este repositorio podría falsificar tokens.
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('Falta la variable de entorno JWT_SECRET');
+}
+
 const JWT_SECRET = process.env.JWT_SECRET || 'tu_secreto_jwt_muy_seguro';
 const JWT_EXPIRES_IN = '7d';
 
