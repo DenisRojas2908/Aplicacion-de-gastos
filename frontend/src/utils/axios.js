@@ -34,7 +34,10 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response?.status === 401) {
+    // El backend responde 401 sin token y 403 con token inválido o expirado.
+    // En el login, un 401 es "credenciales inválidas": no se debe recargar la página.
+    const isLogin = error.config?.url === '/auth/login';
+    if ([401, 403].includes(error.response?.status) && !isLogin) {
       localStorage.removeItem('token');
       // Redirigir al login
       window.location.href = '/login';

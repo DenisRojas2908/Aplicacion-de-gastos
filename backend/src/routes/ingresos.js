@@ -116,7 +116,7 @@ router.get('/total/mes', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Mes y año son requeridos' });
     }
 
-    const total = await Ingreso.obtenerTotalPorMes(
+    const total = await Ingreso.obtenerTotal(
       req.user.id, 
       parseInt(mes), 
       parseInt(anio)

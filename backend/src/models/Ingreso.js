@@ -3,8 +3,8 @@ const pool = require('../config/database');
 class Ingreso {
   static async crear({ usuarioId, monto, descripcion, fecha }) {
     const fechaObj = new Date(fecha);
-    const mes = fechaObj.getMonth() + 1;
-    const anio = fechaObj.getFullYear();
+    const mes = fechaObj.getUTCMonth() + 1;
+    const anio = fechaObj.getUTCFullYear();
 
     const query = `
       INSERT INTO ingresos (usuario_id, monto, descripcion, fecha, mes, anio)
@@ -79,11 +79,11 @@ class Ingreso {
       const fechaObj = new Date(datos.fecha);
       paramIndex++;
       campos.push(`mes = $${paramIndex}`);
-      values.push(fechaObj.getMonth() + 1);
+      values.push(fechaObj.getUTCMonth() + 1);
       
       paramIndex++;
       campos.push(`anio = $${paramIndex}`);
-      values.push(fechaObj.getFullYear());
+      values.push(fechaObj.getUTCFullYear());
     }
 
     if (campos.length === 0) {
