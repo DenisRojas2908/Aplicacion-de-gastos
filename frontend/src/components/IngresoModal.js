@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
@@ -195,6 +196,11 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
                       <option value="">Sin tipo</option>
                       {TIPOS_INGRESO.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                     </select>
+                    {formData.tipo === 'devolucion' && (
+                      <p className="mt-2 rounded-lg bg-primary-50 p-3 text-sm text-primary-800">
+                        ¿Te pagaron algo que prestaste? <Link to="/prestamos" className="font-medium underline">Anótalo en Préstamos</Link> para que no cuente como ingreso.
+                      </p>
+                    )}
                   </div>
 
                   {/* Fecha */}

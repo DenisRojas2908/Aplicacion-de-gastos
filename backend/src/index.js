@@ -12,6 +12,7 @@ const ingresosRoutes = require('./routes/ingresos');
 const categoriasRoutes = require('./routes/categorias');
 const metodosPagoRoutes = require('./routes/metodos-pago');
 const dashboardRoutes = require('./routes/dashboard');
+const prestamosRoutes = require('./routes/prestamos');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -75,6 +76,7 @@ app.use('/api/ingresos', ingresosRoutes);
 app.use('/api/categorias', categoriasRoutes);
 app.use('/api/metodos-pago', metodosPagoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/prestamos', prestamosRoutes);
 
 // Ruta de prueba
 app.get('/api/health', (req, res) => {

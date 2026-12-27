@@ -6,6 +6,7 @@ import {
   CreditCardIcon,
   ArrowTrendingUpIcon,
   ChartBarIcon,
+  UsersIcon,
   Bars3Icon,
   XMarkIcon,
   ArrowRightOnRectangleIcon,
@@ -27,6 +28,7 @@ const Layout = () => {
     { name: 'Dashboard', href: '/', icon: HomeIcon },
     { name: 'Gastos', href: '/gastos', icon: CreditCardIcon },
     { name: 'Ingresos', href: '/ingresos', icon: ArrowTrendingUpIcon },
+    { name: 'Préstamos', href: '/prestamos', icon: UsersIcon },
     { name: 'Reportes', href: '/reportes', icon: ChartBarIcon },
   ];
 
