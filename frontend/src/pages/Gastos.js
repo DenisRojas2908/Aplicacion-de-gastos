@@ -4,21 +4,24 @@ import {
   PlusIcon,
   PencilIcon,
   TrashIcon,
-  FunnelIcon,
-  XMarkIcon,
+  QueueListIcon,
   CreditCardIcon, // <--- AGREGADO: Esto faltaba
 } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import LoadingSpinner from '../components/LoadingSpinner';
 import GastoModal from '../components/GastoModal';
+import LoteModal from '../components/LoteModal';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import { CON_QUIEN, getLabel } from '../utils/registro';
 import toast from 'react-hot-toast';
 
 const Gastos = () => {
   const [gastos, setGastos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [metodosPago, setMetodosPago] = useState([]);
+  const [sugerencias, setSugerencias] = useState({ sugerencias: [], metodoPagoHabitualId: null });
   const [loading, setLoading] = useState(true);
+  const [loteOpen, setLoteOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGasto, setEditingGasto] = useState(null);
   const [filters, setFilters] = useState({
@@ -30,7 +33,8 @@ const Gastos = () => {
 
   useEffect(() => {
     fetchInitialData();
-    
+    fetchSugerencias();
+
     // Check if we need to open the modal (from quick actions)
     if (searchParams.get('action') === 'new') {
       setModalOpen(true);
@@ -53,6 +57,16 @@ const Gastos = () => {
     } catch (error) {
       console.error('Error fetching initial data:', error);
       toast.error('Error al cargar datos iniciales');
+    }
+  };
+
+  // Solo agilizan el registro: si fallan, se puede registrar igual.
+  const fetchSugerencias = async () => {
+    try {
+      const response = await axios.get('/gastos/sugerencias');
+      setSugerencias(response.data);
+    } catch (error) {
+      console.error('Error fetching sugerencias:', error);
     }
   };
 
@@ -97,9 +111,16 @@ const Gastos = () => {
     setEditingGasto(null);
   };
 
-  const handleSave = () => {
+  const handleSave = ({ mantenerAbierto = false } = {}) => {
     fetchGastos();
-    handleModalClose();
+    fetchSugerencias();
+    if (!mantenerAbierto) handleModalClose();
+  };
+
+  const handleLoteSave = () => {
+    fetchGastos();
+    fetchSugerencias();
+    setLoteOpen(false);
   };
 
   const totalGastos = gastos.reduce((sum, gasto) => sum + parseFloat(gasto.monto), 0);
@@ -115,13 +136,22 @@ const Gastos = () => {
           </p>
         </div>
         
-        <button
-          onClick={() => setModalOpen(true)}
-          className="btn-primary flex items-center space-x-2"
-        >
-          <PlusIcon className="w-5 h-5" />
-          <span>Nuevo Gasto</span>
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setLoteOpen(true)}
+            className="btn-outline flex items-center space-x-2"
+          >
+            <QueueListIcon className="w-5 h-5" />
+            <span>Registrar varios</span>
+          </button>
+          <button
+            onClick={() => setModalOpen(true)}
+            className="btn-primary flex items-center space-x-2"
+          >
+            <PlusIcon className="w-5 h-5" />
+            <span>Nuevo Gasto</span>
+          </button>
+        </div>
       </div>
 
       {/* Filtros */}
@@ -213,7 +243,13 @@ const Gastos = () => {
                   <div>
                     <h3 className="font-medium text-neutral-800">{gasto.descripcion}</h3>
                     <p className="text-sm text-neutral-500">
-                      {gasto.categoria_nombre} • {formatDate(gasto.fecha)} • {gasto.metodo_pago_nombre}
+                      {[
+                        gasto.categoria_nombre,
+                        gasto.subcategoria_nombre,
+                        gasto.con_quien && `Con ${getLabel(CON_QUIEN, gasto.con_quien).toLowerCase()}`,
+                        formatDate(gasto.fecha),
+                        gasto.metodo_pago_nombre,
+                      ].filter(Boolean).join(' • ')}
                     </p>
                   </div>
                 </div>
@@ -251,6 +287,16 @@ const Gastos = () => {
         gasto={editingGasto}
         categorias={categorias}
         metodosPago={metodosPago}
+        {...sugerencias}
+      />
+
+      <LoteModal
+        isOpen={loteOpen}
+        onClose={() => setLoteOpen(false)}
+        onSave={handleLoteSave}
+        categorias={categorias}
+        metodosPago={metodosPago}
+        {...sugerencias}
       />
     </div>
   );

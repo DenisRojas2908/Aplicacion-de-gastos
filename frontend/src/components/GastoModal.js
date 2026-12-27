@@ -1,19 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import { getTodayInputDate, toInputDate } from '../utils/formatters';
+import { buscarSugerencia } from '../utils/registro';
+import ConQuienSelector from './ConQuienSelector';
 import toast from 'react-hot-toast';
 
-const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago }) => {
-  const [formData, setFormData] = useState({
-    categoriaId: '',
-    metodoPagoId: '',
-    monto: '',
-    descripcion: '',
-    fecha: getTodayInputDate(),
-  });
+const gastoVacio = (metodoPagoId, fecha) => ({
+  categoriaId: '',
+  subcategoriaId: '',
+  metodoPagoId: metodoPagoId || '',
+  monto: '',
+  descripcion: '',
+  conQuien: '',
+  fecha: fecha || getTodayInputDate(),
+});
+
+const clasificacionDe = (sugerencia) => ({
+  categoriaId: sugerencia.categoria_id,
+  subcategoriaId: sugerencia.subcategoria_id || '',
+  conQuien: sugerencia.con_quien || '',
+});
+
+const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago, sugerencias = [], metodoPagoHabitualId }) => {
+  const [formData, setFormData] = useState(gastoVacio());
+  // Si la clasificación se eligió a mano, las sugerencias ya no la cambian.
+  const [clasificadoAMano, setClasificadoAMano] = useState(false);
+  const descripcionRef = useRef(null);
+  const montoRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -21,29 +37,55 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
     if (gasto) {
       setFormData({
         categoriaId: gasto.categoria_id,
+        subcategoriaId: gasto.subcategoria_id || '',
+        conQuien: gasto.con_quien || '',
         metodoPagoId: gasto.metodo_pago_id,
         monto: gasto.monto,
         descripcion: gasto.descripcion,
         fecha: toInputDate(gasto.fecha),
       });
     } else {
-      setFormData({
-        categoriaId: '',
-        metodoPagoId: '',
-        monto: '',
-        descripcion: '',
-        fecha: getTodayInputDate(),
-      });
+      setFormData(gastoVacio());
     }
+    setClasificadoAMano(false);
     setErrors({});
   }, [gasto, isOpen]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  // Las sugerencias pueden llegar después de abrir el formulario.
+  useEffect(() => {
+    if (isOpen && !gasto && metodoPagoHabitualId) {
+      setFormData(prev => (prev.metodoPagoId ? prev : { ...prev, metodoPagoId: metodoPagoHabitualId }));
+    }
+  }, [isOpen, gasto, metodoPagoHabitualId]);
+
+  const frecuentes = sugerencias.filter(s => s.usos_recientes >= 2).slice(0, 8);
+  const subcategorias = categorias.find(c => c.id === Number(formData.categoriaId))?.subcategorias || [];
+  const esCategoriaPareja = categorias.find(c => c.id === Number(formData.categoriaId))?.nombre === 'Pareja';
+
+  const usarFrecuente = (sugerencia) => {
     setFormData(prev => ({
       ...prev,
-      [name]: value,
+      ...clasificacionDe(sugerencia),
+      descripcion: sugerencia.descripcion,
+      monto: sugerencia.monto,
     }));
+    setErrors({});
+    montoRef.current?.focus();
+    montoRef.current?.select();
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    const cambios = { [name]: value };
+    if (name === 'categoriaId') {
+      cambios.subcategoriaId = '';
+      setClasificadoAMano(true);
+    }
+    if (name === 'descripcion' && !gasto && !clasificadoAMano) {
+      const sugerencia = buscarSugerencia(value, sugerencias);
+      if (sugerencia) Object.assign(cambios, clasificacionDe(sugerencia));
+    }
+    setFormData(prev => ({ ...prev, ...cambios }));
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
@@ -83,6 +125,7 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const agregarOtro = e.nativeEvent.submitter?.name === 'agregarOtro';
     
     const newErrors = validateForm();
     if (Object.keys(newErrors).length > 0) {
@@ -91,31 +134,35 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
     }
 
     setLoading(true);
-    
+
+    const datos = {
+      categoriaId: parseInt(formData.categoriaId),
+      subcategoriaId: formData.subcategoriaId ? parseInt(formData.subcategoriaId) : null,
+      metodoPagoId: parseInt(formData.metodoPagoId),
+      monto: parseFloat(formData.monto),
+      descripcion: formData.descripcion.trim(),
+      conQuien: formData.conQuien || null,
+      fecha: formData.fecha,
+    };
+
     try {
       if (gasto) {
         // Update existing gasto
-        await axios.put(`/gastos/${gasto.id}`, {
-          categoriaId: parseInt(formData.categoriaId),
-          metodoPagoId: parseInt(formData.metodoPagoId),
-          monto: parseFloat(formData.monto),
-          descripcion: formData.descripcion.trim(),
-          fecha: formData.fecha,
-        });
+        await axios.put(`/gastos/${gasto.id}`, datos);
         toast.success('Gasto actualizado exitosamente');
       } else {
         // Create new gasto
-        await axios.post('/gastos', {
-          categoriaId: parseInt(formData.categoriaId),
-          metodoPagoId: parseInt(formData.metodoPagoId),
-          monto: parseFloat(formData.monto),
-          descripcion: formData.descripcion.trim(),
-          fecha: formData.fecha,
-        });
+        await axios.post('/gastos', datos);
         toast.success('Gasto creado exitosamente');
       }
       
-      onSave();
+      onSave({ mantenerAbierto: agregarOtro });
+      if (agregarOtro) {
+        // Se conservan fecha y medio de pago: al registrar varios suelen repetirse.
+        setFormData(prev => gastoVacio(prev.metodoPagoId, prev.fecha));
+        setClasificadoAMano(false);
+        descripcionRef.current?.focus();
+      }
     } catch (error) {
       console.error('Error saving gasto:', error);
       const message = error.response?.data?.error || 'Error al guardar el gasto';
@@ -166,6 +213,65 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
                 </Dialog.Title>
 
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                  {!gasto && frecuentes.length > 0 && (
+                    <div>
+                      <p className="form-label">Frecuentes</p>
+                      <div className="flex flex-wrap gap-2">
+                        {frecuentes.map(s => (
+                          <button
+                            key={s.descripcion}
+                            type="button"
+                            onClick={() => usarFrecuente(s)}
+                            className="px-3 py-1.5 rounded-full bg-neutral-100 text-sm text-neutral-700 hover:bg-primary-100 transition-colors"
+                          >
+                            {s.descripcion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Descripción */}
+                  <div>
+                    <label className="form-label">Descripción</label>
+                    <input
+                      type="text"
+                      name="descripcion"
+                      value={formData.descripcion}
+                      onChange={handleChange}
+                      placeholder="Ej: Almuerzo en restaurante"
+                      ref={descripcionRef}
+                      list="sugerencias-gasto"
+                      autoComplete="off"
+                      className={`form-input ${errors.descripcion ? 'border-danger-500' : ''}`}
+                    />
+                    <datalist id="sugerencias-gasto">
+                      {sugerencias.slice(0, 100).map(s => <option key={s.descripcion} value={s.descripcion} />)}
+                    </datalist>
+                    {errors.descripcion && (
+                      <p className="mt-1 text-sm text-danger-600">{errors.descripcion}</p>
+                    )}
+                  </div>
+
+                  {/* Monto */}
+                  <div>
+                    <label className="form-label">Monto</label>
+                    <input
+                      type="number"
+                      name="monto"
+                      value={formData.monto}
+                      onChange={handleChange}
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      ref={montoRef}
+                      className={`form-input ${errors.monto ? 'border-danger-500' : ''}`}
+                    />
+                    {errors.monto && (
+                      <p className="mt-1 text-sm text-danger-600">{errors.monto}</p>
+                    )}
+                  </div>
+
                   {/* Categoría */}
                   <div>
                     <label className="form-label">Categoría</label>
@@ -187,6 +293,42 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
                     )}
                   </div>
 
+                  {esCategoriaPareja && (
+                    <p className="rounded-lg bg-primary-50 p-3 text-sm text-primary-800">
+                      Tip: elige qué compraste (Comida, Entretenimiento…) y marca «Pareja» abajo. Así verás ambos totales.
+                    </p>
+                  )}
+
+                  {/* Subcategoría */}
+                  {subcategorias.length > 0 && (
+                    <div>
+                      <label className="form-label">Subcategoría <span className="font-normal text-neutral-400">(opcional)</span></label>
+                      <select
+                        name="subcategoriaId"
+                        value={formData.subcategoriaId}
+                        onChange={handleChange}
+                        className="form-input"
+                      >
+                        <option value="">Sin subcategoría</option>
+                        {subcategorias.map(s => (
+                          <option key={s.id} value={s.id}>{s.nombre}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Con quién */}
+                  <div>
+                    <p className="form-label">Con quién <span className="font-normal text-neutral-400">(opcional)</span></p>
+                    <ConQuienSelector
+                      value={formData.conQuien}
+                      onChange={(conQuien) => {
+                        setClasificadoAMano(true);
+                        setFormData(prev => ({ ...prev, conQuien }));
+                      }}
+                    />
+                  </div>
+
                   {/* Método de pago */}
                   <div>
                     <label className="form-label">Método de pago</label>
@@ -205,40 +347,6 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
                     </select>
                     {errors.metodoPagoId && (
                       <p className="mt-1 text-sm text-danger-600">{errors.metodoPagoId}</p>
-                    )}
-                  </div>
-
-                  {/* Monto */}
-                  <div>
-                    <label className="form-label">Monto</label>
-                    <input
-                      type="number"
-                      name="monto"
-                      value={formData.monto}
-                      onChange={handleChange}
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      className={`form-input ${errors.monto ? 'border-danger-500' : ''}`}
-                    />
-                    {errors.monto && (
-                      <p className="mt-1 text-sm text-danger-600">{errors.monto}</p>
-                    )}
-                  </div>
-
-                  {/* Descripción */}
-                  <div>
-                    <label className="form-label">Descripción</label>
-                    <input
-                      type="text"
-                      name="descripcion"
-                      value={formData.descripcion}
-                      onChange={handleChange}
-                      placeholder="Ej: Almuerzo en restaurante"
-                      className={`form-input ${errors.descripcion ? 'border-danger-500' : ''}`}
-                    />
-                    {errors.descripcion && (
-                      <p className="mt-1 text-sm text-danger-600">{errors.descripcion}</p>
                     )}
                   </div>
 
@@ -280,6 +388,17 @@ const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago })
                       )}
                     </button>
                   </div>
+
+                  {!gasto && (
+                    <button
+                      type="submit"
+                      name="agregarOtro"
+                      disabled={loading}
+                      className="w-full btn-ghost py-2"
+                    >
+                      Guardar y agregar otro
+                    </button>
+                  )}
                 </form>
               </Dialog.Panel>
             </Transition.Child>

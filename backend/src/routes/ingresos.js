@@ -5,6 +5,8 @@ const { authenticateToken } = require('../config/auth');
 
 const router = express.Router();
 
+const TIPOS_INGRESO = ['fijo', 'extra', 'regalo', 'devolucion'];
+
 // Obtener todos los ingresos del usuario autenticado
 router.get('/', authenticateToken, async (req, res) => {
   try {
@@ -27,7 +29,8 @@ router.get('/', authenticateToken, async (req, res) => {
 router.post('/', authenticateToken, [
   body('monto').isFloat({ min: 0 }).withMessage('El monto debe ser un número positivo'),
   body('descripcion').trim().isLength({ min: 1 }).withMessage('La descripción es requerida'),
-  body('fecha').isISO8601().withMessage('La fecha debe ser válida')
+  body('fecha').isISO8601().withMessage('La fecha debe ser válida'),
+  body('tipo').optional({ values: 'null' }).isIn(TIPOS_INGRESO)
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -35,13 +38,14 @@ router.post('/', authenticateToken, [
       return res.status(400).json({ errors: errors.array() });
     }
 
-    const { monto, descripcion, fecha } = req.body;
+    const { monto, descripcion, fecha, tipo } = req.body;
 
     const ingreso = await Ingreso.crear({
       usuarioId: req.user.id,
       monto,
       descripcion,
-      fecha
+      fecha,
+      tipo
     });
 
     res.status(201).json(ingreso);
@@ -69,7 +73,8 @@ router.get('/:id', authenticateToken, async (req, res) => {
 router.put('/:id', authenticateToken, [
   body('monto').optional().isFloat({ min: 0 }).withMessage('El monto debe ser un número positivo'),
   body('descripcion').optional().trim().isLength({ min: 1 }).withMessage('La descripción no puede estar vacía'),
-  body('fecha').optional().isISO8601().withMessage('La fecha debe ser válida')
+  body('fecha').optional().isISO8601().withMessage('La fecha debe ser válida'),
+  body('tipo').optional({ values: 'null' }).isIn(TIPOS_INGRESO)
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -81,6 +86,7 @@ router.put('/:id', authenticateToken, [
     if (req.body.monto !== undefined) datos.monto = req.body.monto;
     if (req.body.descripcion !== undefined) datos.descripcion = req.body.descripcion;
     if (req.body.fecha !== undefined) datos.fecha = req.body.fecha;
+    if (req.body.tipo !== undefined) datos.tipo = req.body.tipo;
 
     const ingreso = await Ingreso.actualizar(parseInt(req.params.id), req.user.id, datos);
     if (!ingreso) {

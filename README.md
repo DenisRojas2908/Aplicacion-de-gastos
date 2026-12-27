@@ -58,6 +58,7 @@ npm install
 # Configurar base de datos PostgreSQL
 createdb finanzas_db
 psql -U tu_usuario -d finanzas_db -f database/schema.sql
+psql -U tu_usuario -d finanzas_db -f database/migrations/001_registro_rapido.sql
 
 # Configurar variables de entorno
 cp .env.example .env

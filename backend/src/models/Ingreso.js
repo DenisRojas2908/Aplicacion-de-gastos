@@ -1,17 +1,17 @@
 const pool = require('../config/database');
 
 class Ingreso {
-  static async crear({ usuarioId, monto, descripcion, fecha }) {
+  static async crear({ usuarioId, monto, descripcion, fecha, tipo }) {
     const fechaObj = new Date(fecha);
     const mes = fechaObj.getUTCMonth() + 1;
     const anio = fechaObj.getUTCFullYear();
 
     const query = `
-      INSERT INTO ingresos (usuario_id, monto, descripcion, fecha, mes, anio)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO ingresos (usuario_id, monto, descripcion, fecha, mes, anio, tipo)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *
     `;
-    const values = [usuarioId, monto, descripcion, fecha, mes, anio];
+    const values = [usuarioId, monto, descripcion, fecha, mes, anio, tipo || null];
     const result = await pool.query(query, values);
     return result.rows[0];
   }
@@ -69,6 +69,12 @@ class Ingreso {
       paramIndex++;
       campos.push(`descripcion = $${paramIndex}`);
       values.push(datos.descripcion);
+    }
+
+    if (datos.tipo !== undefined) {
+      paramIndex++;
+      campos.push(`tipo = $${paramIndex}`);
+      values.push(datos.tipo);
     }
 
     if (datos.fecha !== undefined) {

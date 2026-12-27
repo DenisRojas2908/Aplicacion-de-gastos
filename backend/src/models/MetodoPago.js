@@ -2,7 +2,7 @@ const pool = require('../config/database');
 
 class MetodoPago {
   static async obtenerTodos() {
-    const query = 'SELECT * FROM metodos_pago WHERE activo = TRUE ORDER BY nombre';
+    const query = 'SELECT * FROM metodos_pago WHERE activo = TRUE ORDER BY orden, nombre';
     const result = await pool.query(query);
     return result.rows;
   }
