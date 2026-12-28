@@ -15,7 +15,7 @@ const SelectorMes = ({ valor, onChange, adelante = 0 }) => {
   const boton = 'p-2 text-neutral-600 hover:text-primary-600 disabled:opacity-30';
 
   return (
-    <div className="flex items-center rounded-lg border border-neutral-200 bg-white">
+    <div className="flex w-fit items-center rounded-lg border border-neutral-200 bg-white">
       <button type="button" aria-label="Mes anterior" disabled={actual <= primero} onClick={() => onChange(desdeIndice(actual - 1))} className={boton}>
         <ChevronLeftIcon className="w-4 h-4" />
       </button>

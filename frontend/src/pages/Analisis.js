@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
+import AnalisisAnual from '../components/AnalisisAnual';
 import Comparacion from '../components/Comparacion';
-import { Cargando, Encabezado, Nota } from '../components/Encabezado';
+import { Cargando, Nota } from '../components/Encabezado';
 import { Barra, GraficoDias, GraficoMeses, Leyenda } from '../components/Graficos';
+import SelectorMes from '../components/SelectorMes';
+import { useRegistro } from '../contexts/RegistroContext';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
 import { CON_QUIEN, getLabel } from '../utils/registro';
 import { useAnalisis } from '../utils/useAnalisis';
@@ -33,11 +36,12 @@ const Ranking = ({ items, campo, formato }) => {
 
 const veces = (n) => `${n} ${n === 1 ? 'vez' : 'veces'}`;
 
-const Analisis = () => {
+const AnalisisMensual = () => {
   const { datos, fallo, reintentar } = useAnalisis();
+  const { periodo: elegido, setPeriodo } = useRegistro();
   const [campo, setCampo] = useState('total');
 
-  if (!datos) return <div className="space-y-4"><Encabezado titulo="Análisis" /><Cargando fallo={fallo} reintentar={reintentar} /></div>;
+  if (!datos) return <Cargando fallo={fallo} reintentar={reintentar} />;
 
   const { periodo, estadisticas: e, medios, meses, porDia, corte, conQuien } = datos;
   const mes = getMonthName(periodo.mes).toLowerCase();
@@ -45,7 +49,7 @@ const Analisis = () => {
 
   return (
     <div className="space-y-4">
-      <Encabezado titulo="Análisis" />
+      <SelectorMes valor={elegido} onChange={setPeriodo} />
 
       {meses.length > 0 && (
         <section className="card">
@@ -107,6 +111,25 @@ const Analisis = () => {
           </div>
         </>
       )}
+    </div>
+  );
+};
+
+const Analisis = () => {
+  const [vista, setVista] = useState('mes');
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-neutral-800">Análisis</h1>
+        <div className="flex rounded-lg border border-neutral-200 bg-white text-sm">
+          {[['mes', 'Por mes'], ['anio', 'Por año']].map(([valor, label]) => (
+            <button key={valor} type="button" aria-pressed={vista === valor} onClick={() => setVista(valor)} className={`rounded-lg px-4 py-2 ${vista === valor ? 'bg-primary-50 font-medium text-primary-700' : 'text-neutral-600'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {vista === 'mes' ? <AnalisisMensual /> : <AnalisisAnual />}
     </div>
   );
 };
