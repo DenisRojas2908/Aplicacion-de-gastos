@@ -59,7 +59,7 @@ class Analisis {
   static async obtener(usuarioId, mes, anio, hoy) {
     const desde = `${claveMes(anio, mes - 11)}-01`;
     const hasta = `${claveMes(anio, mes)}-${diasDelMes(anio, mes)}`;
-    const [gastosRes, mesesRes, ultimoRes, ahorroMes, limites] = await Promise.all([
+    const [gastosRes, mesesRes, ultimoRes, ahorroMes, limites, dineroRes] = await Promise.all([
       pool.query(
         `SELECT g.monto, g.descripcion, g.fecha::text AS fecha, g.con_quien, c.id AS categoria_id,
                 c.nombre AS categoria, c.icono, s.nombre AS subcategoria, m.nombre AS medio
@@ -84,6 +84,14 @@ class Analisis {
       pool.query('SELECT MAX(fecha)::text AS fecha FROM gastos WHERE usuario_id = $1 AND fecha <= $2', [usuarioId, hoy]),
       Ahorro.netoEntre(usuarioId, `${claveMes(anio, mes)}-01`, hasta),
       Presupuesto.limitesVigentes(usuarioId, mes, anio),
+      // Todo lo que entró menos todo lo que salió hasta hoy. Lo prestado ya no está en mano hasta que lo devuelvan.
+      pool.query(
+        `SELECT ((SELECT COALESCE(SUM(monto), 0) FROM ingresos WHERE usuario_id = $1 AND fecha <= $2)
+               - (SELECT COALESCE(SUM(monto), 0) FROM gastos WHERE usuario_id = $1 AND fecha <= $2)
+               - (SELECT COALESCE(SUM(CASE WHEN tipo IN ('preste', 'pague') THEN monto ELSE -monto END), 0)
+                  FROM prestamo_movimientos WHERE usuario_id = $1 AND NOT saldado AND fecha <= $2))::float AS total`,
+        [usuarioId, hoy]
+      ),
     ]);
 
     const esMesActual = hoy.slice(0, 7) === claveMes(anio, mes);
@@ -146,6 +154,7 @@ class Analisis {
       total: aSoles(total),
       ingresos: Number(resumenMes?.ingresos || 0),
       conFechaFutura: aSoles(sumar(delMes(0)) - total),
+      dineroTotal: dineroRes.rows[0].total,
       ahorroMes,
       presupuesto: limites
         .map((l) => ({ ...l, gastado: categorias.find((c) => c.id === l.id)?.total || 0 }))
