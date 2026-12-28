@@ -4,6 +4,7 @@ import { PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import { formatCurrency, getTodayInputDate } from '../utils/formatters';
 import { CON_QUIEN, buscarSugerenciaParecida, getLabel } from '../utils/registro';
+import TipoRegistro from './TipoRegistro';
 import toast from 'react-hot-toast';
 
 const FILAS_INICIALES = 3;
@@ -24,7 +25,7 @@ const nuevaFila = (anterior) => ({
 
 const estaVacia = (fila) => !fila.descripcion.trim() && fila.monto === '';
 
-const LoteModal = ({ isOpen, onClose, onSave, categorias, metodosPago, sugerencias, metodoPagoHabitualId }) => {
+const LoteModal = ({ isOpen, onClose, onSave, onCambiarTipo, categorias, metodosPago, sugerencias, metodoPagoHabitualId }) => {
   const [filas, setFilas] = useState([]);
   const [mostrarFaltantes, setMostrarFaltantes] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -137,6 +138,7 @@ const LoteModal = ({ isOpen, onClose, onSave, categorias, metodosPago, sugerenci
                   <XMarkIcon className="w-5 h-5 text-neutral-500" />
                 </button>
               </Dialog.Title>
+              <div className="max-w-md"><TipoRegistro actual="varios" onCambiar={onCambiarTipo} /></div>
 
               <datalist id="sugerencias-lote">
                 {sugerencias.slice(0, 100).map((s) => <option key={s.descripcion} value={s.descripcion} />)}

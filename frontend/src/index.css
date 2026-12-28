@@ -12,16 +12,18 @@
   body {
     @apply bg-neutral-50 text-neutral-800;
   }
+
+  /* En Android la app ocupa toda la pantalla: se deja libre la barra de estado y la de gestos. */
+  :root {
+    --margen-arriba: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --margen-abajo: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @layer components {
   /* Cards */
   .card {
-    @apply bg-white rounded-xl shadow-card border border-neutral-200 p-6 transition-all duration-300;
-  }
-  
-  .card:hover {
-    @apply shadow-card-hover;
+    @apply bg-white rounded-xl border border-neutral-200 p-4 sm:p-5;
   }
 
   .card-warm {
@@ -38,7 +40,7 @@
   }
 
   .btn-primary {
-    @apply btn bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500 shadow-warm;
+    @apply btn bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500;
   }
 
   .btn-secondary {

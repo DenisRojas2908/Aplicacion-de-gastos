@@ -1,0 +1,180 @@
+const pool = require('../config/database');
+
+const LIMITE_HORMIGA = 1000; // S/ 10, en céntimos
+const MESES_PROMEDIO = 3;
+
+// Se suma en céntimos para no arrastrar errores de decimales.
+const aCentimos = (monto) => Math.round(Number(monto) * 100);
+const aSoles = (centimos) => Math.round(centimos) / 100;
+const sumar = (filas) => filas.reduce((suma, f) => suma + f.centimos, 0);
+
+const claveMes = (anio, mes) => {
+  const total = anio * 12 + mes - 1;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+};
+const diasDelMes = (anio, mes) => new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+
+const agrupar = (filas, clave) => {
+  const grupos = new Map();
+  for (const fila of filas) {
+    const k = clave(fila);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(fila);
+  }
+  return grupos;
+};
+
+const totales = (filas, clave) =>
+  [...agrupar(filas, clave)]
+    .map(([nombre, grupo]) => ({ nombre, total: aSoles(sumar(grupo)), cantidad: grupo.length }))
+    .sort((a, b) => b.total - a.total);
+
+const mediana = (valores) => {
+  const orden = [...valores].sort((a, b) => a - b);
+  const medio = Math.floor(orden.length / 2);
+  return orden.length % 2 ? orden[medio] : (orden[medio - 1] + orden[medio]) / 2;
+};
+
+// Por subcategoría si la persona las usa; si no, los gastos que más pesan.
+const detallar = (filas) => {
+  if (filas.some((f) => f.subcategoria)) return totales(filas, (f) => f.subcategoria || 'Sin subcategoría');
+  const lista = totales(filas, (f) => (f.descripcion || 'Sin descripción').trim().toLowerCase())
+    .map((d) => ({ ...d, nombre: d.nombre.charAt(0).toUpperCase() + d.nombre.slice(1) }));
+  if (lista.length <= 5) return lista;
+  const resto = lista.slice(4);
+  return [
+    ...lista.slice(0, 4),
+    {
+      nombre: 'Todo lo demás',
+      total: aSoles(resto.reduce((suma, r) => suma + aCentimos(r.total), 0)),
+      cantidad: resto.reduce((suma, r) => suma + r.cantidad, 0),
+    },
+  ];
+};
+
+class Analisis {
+  // hoy: fecha local del usuario (YYYY-MM-DD). El servidor está en UTC.
+  static async obtener(usuarioId, mes, anio, hoy) {
+    const desde = `${claveMes(anio, mes - 11)}-01`;
+    const hasta = `${claveMes(anio, mes)}-${diasDelMes(anio, mes)}`;
+    const [gastosRes, mesesRes, ultimoRes] = await Promise.all([
+      pool.query(
+        `SELECT g.monto, g.descripcion, g.fecha::text AS fecha, g.con_quien, c.id AS categoria_id,
+                c.nombre AS categoria, c.icono, s.nombre AS subcategoria, m.nombre AS medio
+         FROM gastos g
+         JOIN categorias c ON c.id = g.categoria_id
+         LEFT JOIN subcategorias s ON s.id = g.subcategoria_id
+         LEFT JOIN metodos_pago m ON m.id = g.metodo_pago_id
+         WHERE g.usuario_id = $1 AND g.fecha BETWEEN $2 AND $3
+         ORDER BY g.fecha, g.id`,
+        [usuarioId, `${claveMes(anio, mes - MESES_PROMEDIO)}-01`, hasta]
+      ),
+      pool.query(
+        `SELECT to_char(fecha, 'YYYY-MM') AS clave,
+                COALESCE(SUM(monto) FILTER (WHERE es_gasto), 0) AS gastos,
+                COALESCE(SUM(monto) FILTER (WHERE NOT es_gasto), 0) AS ingresos
+         FROM (SELECT fecha, monto, TRUE AS es_gasto FROM gastos WHERE usuario_id = $1
+               UNION ALL SELECT fecha, monto, FALSE FROM ingresos WHERE usuario_id = $1) t
+         WHERE fecha BETWEEN $2 AND $3
+         GROUP BY 1 ORDER BY 1`,
+        [usuarioId, desde, hasta]
+      ),
+      pool.query('SELECT MAX(fecha)::text AS fecha FROM gastos WHERE usuario_id = $1 AND fecha <= $2', [usuarioId, hoy]),
+    ]);
+
+    const esMesActual = hoy.slice(0, 7) === claveMes(anio, mes);
+    const dias = diasDelMes(anio, mes);
+    // Un mes en curso se compara hasta el mismo día; uno cerrado, completo.
+    const corte = esMesActual ? Number(hoy.slice(8)) : 31;
+
+    const porMes = agrupar(
+      gastosRes.rows.map((g) => ({ ...g, centimos: aCentimos(g.monto), dia: Number(g.fecha.slice(8)) })),
+      (g) => g.fecha.slice(0, 7)
+    );
+    const delMes = (atras) => porMes.get(claveMes(anio, mes - atras)) || [];
+    const alCorte = (atras) => delMes(atras).filter((g) => g.dia <= corte);
+
+    const actual = alCorte(0);
+    const anterior = alCorte(1);
+    const total = sumar(actual);
+    const mesesConDatos = [1, 2, 3].filter((atras) => delMes(atras).length > 0);
+
+    const porDia = (filas, cantidad) => {
+      const lista = Array(cantidad).fill(0);
+      filas.forEach((g) => { lista[g.dia - 1] += g.centimos; });
+      return lista.map(aSoles);
+    };
+
+    const anteriorPorCategoria = agrupar(anterior, (g) => g.categoria_id);
+    const categorias = [...agrupar(actual, (g) => g.categoria_id)].map(([id, filas]) => ({
+      id,
+      nombre: filas[0].categoria,
+      icono: filas[0].icono,
+      total: aSoles(sumar(filas)),
+      cantidad: filas.length,
+      detalle: detallar(filas),
+    })).sort((a, b) => b.total - a.total);
+
+    const cambios = [...new Set([...categorias.map((c) => c.id), ...anteriorPorCategoria.keys()])].map((id) => {
+      const antes = anteriorPorCategoria.get(id) || [];
+      const ahora = categorias.find((c) => c.id === id);
+      return {
+        nombre: ahora?.nombre || antes[0].categoria,
+        antes: aSoles(sumar(antes)),
+        ahora: ahora?.total || 0,
+        diferencia: aSoles(aCentimos(ahora?.total || 0) - sumar(antes)),
+      };
+    }).filter((c) => c.diferencia !== 0).sort((a, b) => Math.abs(b.diferencia) - Math.abs(a.diferencia));
+
+    const resumenMes = mesesRes.rows.find((m) => m.clave === claveMes(anio, mes));
+    const diasContados = Math.min(corte, dias);
+    const montos = actual.map((g) => g.centimos);
+    const hormiga = actual.filter((g) => g.centimos <= LIMITE_HORMIGA);
+    const extremo = (funcion) => {
+      const gasto = actual.find((g) => g.centimos === funcion(...montos));
+      return { monto: aSoles(gasto.centimos), descripcion: gasto.descripcion, fecha: gasto.fecha };
+    };
+
+    return {
+      esMesActual,
+      corte: diasContados,
+      dias,
+      total: aSoles(total),
+      ingresos: Number(resumenMes?.ingresos || 0),
+      conFechaFutura: aSoles(sumar(delMes(0)) - total),
+      ultimoGasto: ultimoRes.rows[0].fecha,
+      porDia: porDia(actual, diasContados),
+      anterior: delMes(1).length
+        ? {
+          total: aSoles(sumar(anterior)),
+          porDia: porDia(delMes(1), diasDelMes(...claveMes(anio, mes - 1).split('-').map(Number))),
+        }
+        : null,
+      promedio: mesesConDatos.length > 1
+        ? { total: aSoles(mesesConDatos.reduce((s, atras) => s + sumar(alCorte(atras)), 0) / mesesConDatos.length), meses: mesesConDatos.length }
+        : null,
+      categorias,
+      cambios,
+      meses: mesesRes.rows.map((m) => ({
+        anio: Number(m.clave.slice(0, 4)),
+        mes: Number(m.clave.slice(5)),
+        gastos: Number(m.gastos),
+        ingresos: Number(m.ingresos),
+      })),
+      estadisticas: actual.length
+        ? {
+          cantidad: actual.length,
+          mediana: aSoles(mediana(montos)),
+          promedioDia: aSoles(total / diasContados),
+          maximo: extremo(Math.max),
+          minimo: extremo(Math.min),
+          hormiga: { cantidad: hormiga.length, total: aSoles(sumar(hormiga)), limite: LIMITE_HORMIGA / 100 },
+        }
+        : null,
+      medios: totales(actual, (g) => g.medio || 'Sin medio'),
+      conQuien: totales(actual.filter((g) => g.con_quien), (g) => g.con_quien),
+    };
+  }
+}
+
+module.exports = Analisis;

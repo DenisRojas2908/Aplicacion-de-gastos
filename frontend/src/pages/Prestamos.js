@@ -148,10 +148,10 @@ const Prestamos = () => {
   const tarjeta = (p) => <TarjetaPersona key={p.id} persona={p} onMovimiento={setModal} onPerdido={darPorPerdido} onEliminar={eliminar} />;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-neutral-800">Préstamos</h1>
+          <h1 className="text-2xl font-bold text-neutral-800">Préstamos</h1>
           <p className="text-neutral-600 mt-1">No cuentan como gasto ni como ingreso.</p>
         </div>
         <button type="button" onClick={() => setModal({ tipo: 'preste' })} className="btn-primary flex items-center justify-center space-x-2">
@@ -160,7 +160,7 @@ const Prestamos = () => {
         </button>
       </div>
 
-      {datos.porRevisar > 0 && (
+      {datos.porRevisar > 0 && datos.personas.length > 0 && (
         <Link to="/prestamos/revisar" className="block rounded-xl border border-primary-200 bg-primary-50 p-4 text-primary-800 hover:bg-primary-100 transition-colors">
           <span className="font-medium">
             {datos.porRevisar === 1 ? 'Hay 1 registro que podría ser un préstamo.' : `Hay ${datos.porRevisar} registros que podrían ser préstamos.`}
@@ -172,8 +172,14 @@ const Prestamos = () => {
       {datos.personas.length === 0 ? (
         <div className="card text-center py-12">
           <UsersIcon className="w-16 h-16 mx-auto mb-4 text-neutral-300" />
-          <h3 className="text-lg font-medium text-neutral-800 mb-2">Sin préstamos pendientes</h3>
-          <p className="text-neutral-600">Anota aquí lo que prestas o te prestan, y sabrás quién debe y desde cuándo.</p>
+          <h3 className="text-lg font-medium text-neutral-800 mb-2">Aún no hay nadie aquí</h3>
+          <p className="mx-auto max-w-md text-neutral-600">
+            Cada persona que te deba tendrá su tarjeta, con su saldo y el botón <b className="font-semibold">Me pagó</b>.{' '}
+            {datos.porRevisar > 0
+              ? 'Tus préstamos anteriores siguen anotados como gastos: revísalos y marca cuáles te deben todavía.'
+              : 'Empieza con «Nuevo préstamo».'}
+          </p>
+          {datos.porRevisar > 0 && <Link to="/prestamos/revisar" className="btn-primary mt-5">Revisar mis préstamos anteriores</Link>}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2 items-start">

@@ -8,16 +8,16 @@ module.exports = {
       colors: {
         // Colores cálidos principales
         primary: {
-          50: '#fff7ed',
-          100: '#ffedd5',
-          200: '#fed7aa',
-          300: '#fdba74',
-          400: '#fb923c',
-          500: '#FF6B35', // Naranja principal
-          600: '#ea580c',
-          700: '#c2410c',
-          800: '#9a3412',
-          900: '#7c2d12',
+          50: '#fdeee8',
+          100: '#fbdcd0',
+          200: '#f7bfab',
+          300: '#f0a48e',
+          400: '#ea7a58',
+          500: '#E4572E', // Naranja principal
+          600: '#c94420',
+          700: '#a8371a',
+          800: '#872f18',
+          900: '#6b2513',
         },
         // Marrones y tierra
         secondary: {
@@ -73,16 +73,16 @@ module.exports = {
         },
         // Grises neutros
         neutral: {
-          50: '#fafafa',
-          100: '#f5f5f5',
-          200: '#e5e5e5',
-          300: '#d4d4d4',
-          400: '#a3a3a3',
-          500: '#737373',
-          600: '#525252',
-          700: '#404040',
-          800: '#262626',
-          900: '#171717',
+          50: '#faf8f6',
+          100: '#f3eeea',
+          200: '#e9e3de',
+          300: '#d6cec8',
+          400: '#a59c96',
+          500: '#766c67',
+          600: '#5f5651',
+          700: '#463e3a',
+          800: '#292320',
+          900: '#1c1816',
         }
       },
       fontFamily: {
