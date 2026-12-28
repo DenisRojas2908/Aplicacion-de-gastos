@@ -6,10 +6,9 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import { getTodayInputDate, toInputDate } from '../utils/formatters';
 import { TIPOS_INGRESO } from '../utils/registro';
-import TipoRegistro from './TipoRegistro';
 import toast from 'react-hot-toast';
 
-const IngresoModal = ({ isOpen, onClose, onSave, onCambiarTipo, ingreso }) => {
+const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
   const [formData, setFormData] = useState({
     monto: '',
     descripcion: '',
@@ -154,7 +153,6 @@ const IngresoModal = ({ isOpen, onClose, onSave, onCambiarTipo, ingreso }) => {
                     <XMarkIcon className="w-5 h-5 text-neutral-500" />
                   </button>
                 </Dialog.Title>
-                {!ingreso && <TipoRegistro actual="ingreso" onCambiar={onCambiarTipo} />}
 
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   {/* Monto */}

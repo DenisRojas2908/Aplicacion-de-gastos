@@ -43,9 +43,9 @@ function App() {
             <Route index element={<Inicio />} />
             <Route path="movimientos" element={<Movimientos />} />
             <Route path="analisis" element={<Analisis />} />
-            {/* Direcciones anteriores */}
-            <Route path="gastos" element={<Navigate to="/movimientos" replace />} />
-            <Route path="ingresos" element={<Navigate to="/movimientos" replace />} />
+            <Route path="gastos" element={<Movimientos key="gasto" soloTipo="gasto" />} />
+            <Route path="ingresos" element={<Movimientos key="ingreso" soloTipo="ingreso" />} />
+            {/* Dirección anterior */}
             <Route path="reportes" element={<Navigate to="/analisis" replace />} />
             <Route path="prestamos" element={<Prestamos />} />
             <Route path="prestamos/revisar" element={<RevisarPrestamos />} />

@@ -11,7 +11,8 @@ root.render(
     <AuthProvider>
       <App />
       <Toaster
-        position="top-center"
+        position="bottom-center"
+        containerStyle={{ bottom: 88 }}
         toastOptions={{
           duration: 4000,
           style: {

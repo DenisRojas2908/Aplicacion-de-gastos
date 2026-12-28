@@ -7,7 +7,6 @@ import axios from '../utils/axios';
 import { getTodayInputDate, toInputDate } from '../utils/formatters';
 import { buscarSugerencia } from '../utils/registro';
 import ConQuienSelector from './ConQuienSelector';
-import TipoRegistro from './TipoRegistro';
 import toast from 'react-hot-toast';
 
 const gastoVacio = (metodoPagoId, fecha) => ({
@@ -26,7 +25,7 @@ const clasificacionDe = (sugerencia) => ({
   conQuien: sugerencia.con_quien || '',
 });
 
-const GastoModal = ({ isOpen, onClose, onSave, onCambiarTipo, gasto, categorias, metodosPago, sugerencias = [], metodoPagoHabitualId }) => {
+const GastoModal = ({ isOpen, onClose, onSave, gasto, categorias, metodosPago, sugerencias = [], metodoPagoHabitualId }) => {
   const [formData, setFormData] = useState(gastoVacio());
   // Si la clasificación se eligió a mano, las sugerencias ya no la cambian.
   const [clasificadoAMano, setClasificadoAMano] = useState(false);
@@ -215,7 +214,6 @@ const GastoModal = ({ isOpen, onClose, onSave, onCambiarTipo, gasto, categorias,
                     <XMarkIcon className="w-5 h-5 text-neutral-500" />
                   </button>
                 </Dialog.Title>
-                {!gasto && <TipoRegistro actual="gasto" onCambiar={onCambiarTipo} />}
 
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   {!gasto && frecuentes.length > 0 && (
