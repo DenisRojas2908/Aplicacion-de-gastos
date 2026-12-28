@@ -4,12 +4,11 @@ import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import Gastos from './pages/Gastos';
-import Ingresos from './pages/Ingresos';
+import Inicio from './pages/Inicio';
+import Movimientos from './pages/Movimientos';
+import Analisis from './pages/Analisis';
 import Prestamos from './pages/Prestamos';
 import RevisarPrestamos from './pages/RevisarPrestamos';
-import Reportes from './pages/Reportes';
 import LoadingSpinner from './components/LoadingSpinner';
 
 function App() {
@@ -41,12 +40,15 @@ function App() {
           <Route 
             path="/" 
             element={user ? <Layout /> : <Navigate to="/login" replace />}>
-            <Route index element={<Dashboard />} />
-            <Route path="gastos" element={<Gastos />} />
-            <Route path="ingresos" element={<Ingresos />} />
+            <Route index element={<Inicio />} />
+            <Route path="movimientos" element={<Movimientos />} />
+            <Route path="analisis" element={<Analisis />} />
+            {/* Direcciones anteriores */}
+            <Route path="gastos" element={<Navigate to="/movimientos" replace />} />
+            <Route path="ingresos" element={<Navigate to="/movimientos" replace />} />
+            <Route path="reportes" element={<Navigate to="/analisis" replace />} />
             <Route path="prestamos" element={<Prestamos />} />
             <Route path="prestamos/revisar" element={<RevisarPrestamos />} />
-            <Route path="reportes" element={<Reportes />} />
           </Route>
 
           {/* Ruta 404 */}

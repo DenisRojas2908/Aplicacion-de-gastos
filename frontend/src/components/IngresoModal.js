@@ -6,9 +6,10 @@ import { XMarkIcon } from '@heroicons/react/24/outline';
 import axios from '../utils/axios';
 import { getTodayInputDate, toInputDate } from '../utils/formatters';
 import { TIPOS_INGRESO } from '../utils/registro';
+import TipoRegistro from './TipoRegistro';
 import toast from 'react-hot-toast';
 
-const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
+const IngresoModal = ({ isOpen, onClose, onSave, onCambiarTipo, ingreso }) => {
   const [formData, setFormData] = useState({
     monto: '',
     descripcion: '',
@@ -153,6 +154,7 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
                     <XMarkIcon className="w-5 h-5 text-neutral-500" />
                   </button>
                 </Dialog.Title>
+                {!ingreso && <TipoRegistro actual="ingreso" onCambiar={onCambiarTipo} />}
 
                 <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                   {/* Monto */}
@@ -198,7 +200,7 @@ const IngresoModal = ({ isOpen, onClose, onSave, ingreso }) => {
                     </select>
                     {formData.tipo === 'devolucion' && (
                       <p className="mt-2 rounded-lg bg-primary-50 p-3 text-sm text-primary-800">
-                        ¿Te pagaron algo que prestaste? <Link to="/prestamos" className="font-medium underline">Anótalo en Préstamos</Link> para que no cuente como ingreso.
+                        ¿Te pagaron algo que prestaste? <Link to="/prestamos" onClick={onClose} className="font-medium underline">Anótalo en Préstamos</Link> para que no cuente como ingreso.
                       </p>
                     )}
                   </div>

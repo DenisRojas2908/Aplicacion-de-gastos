@@ -1,5 +1,6 @@
 const express = require('express');
 const Dashboard = require('../models/Dashboard');
+const Analisis = require('../models/Analisis');
 const { authenticateToken } = require('../config/auth');
 
 const router = express.Router();
@@ -18,6 +19,24 @@ router.get('/mensual', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Error obteniendo resumen mensual:', error);
     res.status(500).json({ error: 'Error al obtener el resumen mensual' });
+  }
+});
+
+// Todo lo que muestran Inicio y Análisis para un mes
+router.get('/analisis', authenticateToken, async (req, res) => {
+  try {
+    const mes = Number(req.query.mes);
+    const anio = Number(req.query.anio);
+    const hoy = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(req.query.hoy)
+      ? req.query.hoy
+      : new Date().toISOString().slice(0, 10);
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12 || !Number.isInteger(anio) || anio < 2000 || anio > 2100) {
+      return res.status(400).json({ error: 'Mes o año inválido' });
+    }
+    res.json(await Analisis.obtener(req.user.id, mes, anio, hoy));
+  } catch (error) {
+    console.error('Error obteniendo análisis:', error);
+    res.status(500).json({ error: 'Error al obtener el análisis' });
   }
 });
 

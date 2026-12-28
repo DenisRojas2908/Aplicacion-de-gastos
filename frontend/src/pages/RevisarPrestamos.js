@@ -10,6 +10,8 @@ const OPCIONES = {
   gasto: { pendiente: 'Aún me lo deben', saldado: 'Ya está saldado', normal: 'Fue un gasto' },
   ingreso: { pendiente: 'Aún lo debo', saldado: 'Ya está saldado', normal: 'Fue un ingreso' },
 };
+// En préstamos a terceros se entiende mejor "Ya me pagó"; en deudas propias no aplica.
+const opcionesDe = (r) => (r.grupo === 'Préstamos a terceros' ? { ...OPCIONES.gasto, saldado: 'Ya me pagó' } : OPCIONES[r.origen]);
 const claveDe = (r) => `${r.origen}-${r.id}`;
 
 const RevisarPrestamos = () => {
@@ -101,12 +103,12 @@ const RevisarPrestamos = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5">
       <div>
         <Link to="/prestamos" className="text-sm text-primary-600 hover:underline">← Préstamos</Link>
-        <h1 className="mt-1 text-3xl font-bold text-neutral-800">Revisar registros antiguos</h1>
+        <h1 className="mt-1 text-2xl font-bold text-neutral-800">Revisar registros antiguos</h1>
         <p className="mt-1 text-neutral-600">
-          Marca qué fue cada uno. Lo pendiente y lo saldado deja de contar como gasto o ingreso. Puedes guardar por partes y deshacer cuando quieras.
+          Marca qué fue cada uno. Lo que te deben o ya te pagaron deja de contar como gasto o ingreso. Puedes guardar por partes y deshacer cuando quieras.
         </p>
       </div>
 
@@ -118,7 +120,9 @@ const RevisarPrestamos = () => {
             <h2 className="font-semibold text-neutral-800">{grupo} ({registros.length})</h2>
             <span className="text-sm text-neutral-600">
               Marcar el resto:{' '}
-              <button type="button" onClick={() => marcarResto(registros, 'saldado')} className="text-primary-600 underline">ya saldado</button>
+              <button type="button" onClick={() => marcarResto(registros, 'saldado')} className="text-primary-600 underline">
+                {opcionesDe(registros[0]).saldado.toLowerCase()}
+              </button>
               {' · '}
               <button type="button" onClick={() => marcarResto(registros, 'normal')} className="text-primary-600 underline">
                 {registros[0].origen === 'gasto' ? 'fue un gasto' : 'fue un ingreso'}
@@ -140,7 +144,7 @@ const RevisarPrestamos = () => {
                   </div>
                   <div className="md:w-[26rem]">
                     <div className="grid grid-cols-3 gap-1">
-                      {Object.entries(OPCIONES[r.origen]).map(([valor, label]) => (
+                      {Object.entries(opcionesDe(r)).map(([valor, label]) => (
                         <button
                           key={valor}
                           type="button"
@@ -175,7 +179,7 @@ const RevisarPrestamos = () => {
       ))}
 
       {elegidos.length > 0 && (
-        <div className="sticky bottom-0 rounded-xl border border-neutral-200 bg-white p-4 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="sticky bottom-24 lg:bottom-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <p className="text-sm text-neutral-600">
             {marcarFaltantes && sinPersona.length > 0
               ? <span role="alert" className="text-danger-600">Falta la persona en {sinPersona.length === 1 ? '1 registro' : `${sinPersona.length} registros`}.</span>
