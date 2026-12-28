@@ -56,7 +56,7 @@ export const RegistroProvider = ({ children }) => {
     () => ({ abrir, refrescar, version, categorias, periodo, setPeriodo }),
     [abrir, refrescar, version, categorias, periodo]
   );
-  const comunes = { onClose: cerrar, onSave: guardado, onCambiarTipo: abrir };
+  const comunes = { onClose: cerrar, onSave: guardado };
   const registro = abierto?.registro || null;
 
   return (

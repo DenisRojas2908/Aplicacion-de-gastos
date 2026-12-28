@@ -1,12 +1,15 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, ChartBarIcon, HomeIcon, PlusIcon, QueueListIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { ArrowRightOnRectangleIcon, BanknotesIcon, ChartBarIcon, CreditCardIcon, HomeIcon, QueueListIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../contexts/AuthContext';
-import { RegistroProvider, useRegistro } from '../contexts/RegistroContext';
+import { RegistroProvider } from '../contexts/RegistroContext';
 
 const PAGINAS = [
   { nombre: 'Inicio', ruta: '/', Icono: HomeIcon },
-  { nombre: 'Movimientos', ruta: '/movimientos', Icono: QueueListIcon },
+  { nombre: 'Gastos', ruta: '/gastos', Icono: CreditCardIcon },
+  { nombre: 'Ingresos', ruta: '/ingresos', Icono: BanknotesIcon },
+  // En celular se llega desde Inicio: la barra inferior no admite más botones.
+  { nombre: 'Movimientos', ruta: '/movimientos', Icono: QueueListIcon, soloEscritorio: true },
   { nombre: 'Préstamos', ruta: '/prestamos', Icono: UsersIcon },
   { nombre: 'Análisis', ruta: '/analisis', Icono: ChartBarIcon },
 ];
@@ -27,7 +30,6 @@ const EnlaceInferior = ({ nombre, ruta, Icono }) => (
 
 const Estructura = () => {
   const { user, logout } = useAuth();
-  const { abrir } = useRegistro();
   const navigate = useNavigate();
 
   const salir = () => {
@@ -44,9 +46,6 @@ const Estructura = () => {
     <div className="min-h-screen lg:flex">
       <aside className="sticky top-0 hidden h-screen w-56 flex-none flex-col border-r border-neutral-200 bg-white p-4 lg:flex">
         <div className="px-2 py-2"><Marca /></div>
-        <button type="button" onClick={() => abrir('gasto')} className="btn-primary mt-4 gap-2">
-          <PlusIcon className="h-5 w-5" /> Registrar
-        </button>
         <nav aria-label="Principal" className="mt-4 flex-1 space-y-1">
           {PAGINAS.map(({ nombre, ruta, Icono }) => (
             <NavLink key={ruta} to={ruta} end={ruta === '/'} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 ${isActive ? 'bg-primary-50 font-medium text-primary-700' : 'text-neutral-600 hover:bg-neutral-100'}`}>
@@ -68,17 +67,13 @@ const Estructura = () => {
           <Marca />
           {botonSalir}
         </header>
-        <main className="mx-auto max-w-5xl px-4 pb-32 pt-4 lg:px-8 lg:py-8">
+        <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>
 
       <nav aria-label="Principal, celular" className="fixed inset-x-0 bottom-0 z-30 flex items-center border-t border-neutral-200 bg-white lg:hidden" style={{ paddingBottom: 'var(--margen-abajo)' }}>
-        {PAGINAS.slice(0, 2).map((p) => <EnlaceInferior key={p.ruta} {...p} />)}
-        <button type="button" aria-label="Registrar" onClick={() => abrir('gasto')} className="-mt-6 flex h-14 w-14 flex-none items-center justify-center rounded-full bg-primary-500 text-white shadow-lg active:bg-primary-600">
-          <PlusIcon className="h-7 w-7" />
-        </button>
-        {PAGINAS.slice(2).map((p) => <EnlaceInferior key={p.ruta} {...p} />)}
+        {PAGINAS.filter((p) => !p.soloEscritorio).map((p) => <EnlaceInferior key={p.ruta} {...p} />)}
       </nav>
     </div>
   );

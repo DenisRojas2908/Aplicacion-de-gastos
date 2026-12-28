@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Comparacion from '../components/Comparacion';
 import { Cargando, Encabezado, Nota } from '../components/Encabezado';
 import { Barra, GraficoDias, GraficoMeses, Leyenda } from '../components/Graficos';
 import { formatCurrency, formatDate, getMonthName } from '../utils/formatters';
@@ -54,6 +55,8 @@ const Analisis = () => {
           <GraficoMeses meses={meses} elegido={periodo} />
         </section>
       )}
+
+      <Comparacion datos={datos} />
 
       {!e ? <section className="card py-10 text-center text-neutral-600">No hay gastos en {mes}.</section> : (
         <>
