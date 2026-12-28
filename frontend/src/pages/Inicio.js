@@ -5,9 +5,20 @@ import { Cargando, Encabezado } from '../components/Encabezado';
 import { Barra } from '../components/Graficos';
 import { useRegistro } from '../contexts/RegistroContext';
 import { formatCurrency, getMonthName } from '../utils/formatters';
+import { estadoLimite } from '../utils/presupuesto';
 import { useAnalisis } from '../utils/useAnalisis';
 
-const Categoria = ({ categoria, total, mayor }) => {
+const AvisoLimite = ({ gastado, limite }) => {
+  const estado = estadoLimite(gastado, limite);
+  if (estado !== 'cerca' && estado !== 'pasado') return null;
+  return (
+    <span className={`mt-1 block text-sm ${estado === 'pasado' ? 'font-medium text-danger-600' : 'text-neutral-600'}`}>
+      ⚠ {estado === 'pasado' ? `Te pasaste por ${formatCurrency(gastado - limite)}` : `Quedan ${formatCurrency(limite - gastado)}`} de tu límite de {formatCurrency(limite)}
+    </span>
+  );
+};
+
+const Categoria = ({ categoria, total, mayor, limite }) => {
   const [abierta, setAbierta] = useState(false);
   const porcentaje = Math.round((categoria.total / total) * 100);
   return (
@@ -23,6 +34,7 @@ const Categoria = ({ categoria, total, mayor }) => {
           </span>
         </span>
         <Barra proporcion={categoria.total / mayor} />
+        <AvisoLimite gastado={categoria.total} limite={limite} />
       </button>
       {abierta && (
         <ul className="mb-2 ml-1 border-l-2 border-neutral-200 pl-4">
@@ -66,7 +78,7 @@ const Inicio = () => {
 
   if (!datos) return <div className="space-y-4"><Encabezado titulo="Inicio" /><Cargando fallo={fallo} reintentar={reintentar} /></div>;
 
-  const { periodo, total, ingresos, categorias, conFechaFutura } = datos;
+  const { periodo, total, ingresos, categorias, conFechaFutura, presupuesto, ahorroMes } = datos;
   const saldo = Math.round((ingresos - total) * 100) / 100;
   // Ingresos y gastos comparten escala: se ve de un vistazo cuál es mayor.
   const mayor = Math.max(ingresos, total, 1);
@@ -81,7 +93,7 @@ const Inicio = () => {
           titulo="Saldo del mes"
           valor={formatCurrency(saldo).replace('-', '−')}
           color={saldo < 0 ? '#b91c1c' : '#292320'}
-          detalle={saldo < 0 ? 'Gastaste más de lo que ingresó' : 'Ingresos menos gastos'}
+          detalle={saldo < 0 ? 'Gastaste más de lo que ingresó' : ahorroMes > 0 ? `De eso, ${formatCurrency(ahorroMes)} ya lo ahorraste` : 'Ingresos menos gastos'}
         />
         <Tarjeta titulo="Ingresos" ruta="/ingresos" valor={formatCurrency(ingresos)} color={VERDE} proporcion={ingresos / mayor} />
         <Tarjeta titulo="Gastos" ruta="/gastos" valor={formatCurrency(total)} color={NARANJA} proporcion={total / mayor} detalle={conFechaFutura > 0 ? `Sin contar ${formatCurrency(conFechaFutura)} con fecha futura` : undefined} />
@@ -93,15 +105,21 @@ const Inicio = () => {
       </div>
 
       <section className="card">
-        <h2 className="font-semibold text-neutral-800">Gastos por categoría</h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-neutral-800">Gastos por categoría</h2>
+          <Link to="/presupuesto" className="text-sm text-primary-700 underline">{presupuesto.length ? 'Mis límites' : 'Poner límites'}</Link>
+        </div>
         {categorias.length ? (
           <ul className="mt-2">
-            {categorias.map((c) => <Categoria key={`${periodo.anio}-${periodo.mes}-${c.id}`} categoria={c} total={total} mayor={categorias[0].total} />)}
+            {categorias.map((c) => <Categoria key={`${periodo.anio}-${periodo.mes}-${c.id}`} categoria={c} total={total} mayor={categorias[0].total} limite={presupuesto.find((p) => p.id === c.id)?.limite} />)}
           </ul>
         ) : <p className="mt-2 text-sm text-neutral-600">Todavía no hay gastos este mes.</p>}
       </section>
 
-      <Link to="/movimientos" className="block py-2 text-center text-sm text-primary-700 underline lg:hidden">Ver todos los movimientos</Link>
+      <div className="grid grid-cols-2 gap-3 text-center text-sm font-medium text-neutral-700 lg:hidden">
+        <Link to="/movimientos" className="rounded-xl border border-neutral-200 bg-white py-3">Movimientos</Link>
+        <Link to="/ahorro" className="rounded-xl border border-neutral-200 bg-white py-3">Ahorro</Link>
+      </div>
     </div>
   );
 };

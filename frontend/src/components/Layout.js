@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ArrowRightOnRectangleIcon, BanknotesIcon, ChartBarIcon, CreditCardIcon, HomeIcon, QueueListIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { ArrowRightOnRectangleIcon, BanknotesIcon, ChartBarIcon, CreditCardIcon, FlagIcon, HomeIcon, QueueListIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../contexts/AuthContext';
 import { RegistroProvider } from '../contexts/RegistroContext';
 
@@ -11,6 +11,7 @@ const PAGINAS = [
   // En celular se llega desde Inicio: la barra inferior no admite más botones.
   { nombre: 'Movimientos', ruta: '/movimientos', Icono: QueueListIcon, soloEscritorio: true },
   { nombre: 'Préstamos', ruta: '/prestamos', Icono: UsersIcon },
+  { nombre: 'Ahorro', ruta: '/ahorro', Icono: FlagIcon, soloEscritorio: true },
   { nombre: 'Análisis', ruta: '/analisis', Icono: ChartBarIcon },
 ];
 

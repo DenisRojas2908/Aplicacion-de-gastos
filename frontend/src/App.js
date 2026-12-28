@@ -7,6 +7,8 @@ import Register from './pages/Register';
 import Inicio from './pages/Inicio';
 import Movimientos from './pages/Movimientos';
 import Analisis from './pages/Analisis';
+import Ahorro from './pages/Ahorro';
+import Presupuesto from './pages/Presupuesto';
 import Prestamos from './pages/Prestamos';
 import RevisarPrestamos from './pages/RevisarPrestamos';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -43,6 +45,8 @@ function App() {
             <Route index element={<Inicio />} />
             <Route path="movimientos" element={<Movimientos />} />
             <Route path="analisis" element={<Analisis />} />
+            <Route path="ahorro" element={<Ahorro />} />
+            <Route path="presupuesto" element={<Presupuesto />} />
             <Route path="gastos" element={<Movimientos key="gasto" soloTipo="gasto" />} />
             <Route path="ingresos" element={<Movimientos key="ingreso" soloTipo="ingreso" />} />
             {/* Dirección anterior */}
