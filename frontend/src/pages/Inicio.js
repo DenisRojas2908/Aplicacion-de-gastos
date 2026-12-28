@@ -53,12 +53,12 @@ const Categoria = ({ categoria, total, mayor, limite }) => {
   );
 };
 
-const Tarjeta = ({ titulo, valor, color, proporcion, ruta, detalle, principal }) => {
+const Tarjeta = ({ titulo, valor, color, proporcion, ruta, detalle }) => {
   const Caja = ruta ? Link : 'div';
   return (
-    <Caja {...(ruta && { to: ruta })} className={`card block min-w-0 ${principal ? 'col-span-2 sm:col-span-1' : ''} ${ruta ? 'hover:border-neutral-300' : ''}`}>
+    <Caja {...(ruta && { to: ruta })} className={`card block min-w-0 ${ruta ? 'hover:border-neutral-300' : ''}`}>
       <span className="block text-sm text-neutral-600">{titulo}</span>
-      <span data-testid={titulo} className={`block whitespace-nowrap font-bold tabular-nums sm:text-2xl ${principal ? 'text-3xl' : 'text-xl'}`} style={{ color }}>{valor}</span>
+      <span data-testid={titulo} className="block whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl" style={{ color }}>{valor}</span>
       {proporcion !== undefined && (
         <span className="mt-3 block h-2.5 rounded-r bg-neutral-100">
           <span className="block h-full rounded-r" style={{ width: `${proporcion * 100}%`, background: color }} />
@@ -71,6 +71,9 @@ const Tarjeta = ({ titulo, valor, color, proporcion, ruta, detalle, principal })
 
 const VERDE = '#1f7a4d';
 const NARANJA = '#c94420';
+const ROJO = '#b91c1c';
+const TINTA = '#292320';
+const conSigno = (monto) => formatCurrency(monto).replace('-', '−');
 
 const Inicio = () => {
   const { abrir } = useRegistro();
@@ -78,7 +81,7 @@ const Inicio = () => {
 
   if (!datos) return <div className="space-y-4"><Encabezado titulo="Inicio" /><Cargando fallo={fallo} reintentar={reintentar} /></div>;
 
-  const { periodo, total, ingresos, categorias, conFechaFutura, presupuesto, ahorroMes } = datos;
+  const { periodo, total, ingresos, categorias, conFechaFutura, presupuesto, ahorroMes, dineroTotal } = datos;
   const saldo = Math.round((ingresos - total) * 100) / 100;
   // Ingresos y gastos comparten escala: se ve de un vistazo cuál es mayor.
   const mayor = Math.max(ingresos, total, 1);
@@ -87,12 +90,12 @@ const Inicio = () => {
     <div className="space-y-4">
       <Encabezado titulo={getMonthName(periodo.mes)} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Tarjeta titulo="Mi dinero total" valor={conSigno(dineroTotal)} color={dineroTotal < 0 ? ROJO : TINTA} detalle="Todo lo que te queda hasta hoy" />
         <Tarjeta
-          principal
           titulo="Saldo del mes"
-          valor={formatCurrency(saldo).replace('-', '−')}
-          color={saldo < 0 ? '#b91c1c' : '#292320'}
+          valor={conSigno(saldo)}
+          color={saldo < 0 ? ROJO : TINTA}
           detalle={saldo < 0 ? 'Gastaste más de lo que ingresó' : ahorroMes > 0 ? `De eso, ${formatCurrency(ahorroMes)} ya lo ahorraste` : 'Ingresos menos gastos'}
         />
         <Tarjeta titulo="Ingresos" ruta="/ingresos" valor={formatCurrency(ingresos)} color={VERDE} proporcion={ingresos / mayor} />
