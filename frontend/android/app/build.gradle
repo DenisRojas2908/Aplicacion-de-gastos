@@ -1,5 +1,12 @@
 apply plugin: 'com.android.application'
 
+// La clave de firma no está en el repositorio. Sin ella, el APK de release sale sin firmar.
+def archivoClave = rootProject.file('keystore.properties')
+def clave = new Properties()
+if (archivoClave.exists()) {
+    archivoClave.withInputStream { clave.load(it) }
+}
+
 android {
     namespace = "com.finanzas.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +14,8 @@ android {
         applicationId "com.finanzas.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +23,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (archivoClave.exists()) {
+                storeFile rootProject.file(clave['storeFile'])
+                storePassword clave['storePassword']
+                keyAlias clave['keyAlias']
+                keyPassword clave['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (archivoClave.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
