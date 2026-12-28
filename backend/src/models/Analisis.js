@@ -1,4 +1,6 @@
 const pool = require('../config/database');
+const { Ahorro } = require('./Ahorro');
+const Presupuesto = require('./Presupuesto');
 
 const LIMITE_HORMIGA = 1000; // S/ 10, en céntimos
 const MESES_PROMEDIO = 3;
@@ -57,7 +59,7 @@ class Analisis {
   static async obtener(usuarioId, mes, anio, hoy) {
     const desde = `${claveMes(anio, mes - 11)}-01`;
     const hasta = `${claveMes(anio, mes)}-${diasDelMes(anio, mes)}`;
-    const [gastosRes, mesesRes, ultimoRes] = await Promise.all([
+    const [gastosRes, mesesRes, ultimoRes, ahorroMes, limites] = await Promise.all([
       pool.query(
         `SELECT g.monto, g.descripcion, g.fecha::text AS fecha, g.con_quien, c.id AS categoria_id,
                 c.nombre AS categoria, c.icono, s.nombre AS subcategoria, m.nombre AS medio
@@ -80,6 +82,8 @@ class Analisis {
         [usuarioId, desde, hasta]
       ),
       pool.query('SELECT MAX(fecha)::text AS fecha FROM gastos WHERE usuario_id = $1 AND fecha <= $2', [usuarioId, hoy]),
+      Ahorro.netoEntre(usuarioId, `${claveMes(anio, mes)}-01`, hasta),
+      Presupuesto.limitesVigentes(usuarioId, mes, anio),
     ]);
 
     const esMesActual = hoy.slice(0, 7) === claveMes(anio, mes);
@@ -142,6 +146,10 @@ class Analisis {
       total: aSoles(total),
       ingresos: Number(resumenMes?.ingresos || 0),
       conFechaFutura: aSoles(sumar(delMes(0)) - total),
+      ahorroMes,
+      presupuesto: limites
+        .map((l) => ({ ...l, gastado: categorias.find((c) => c.id === l.id)?.total || 0 }))
+        .sort((a, b) => b.gastado / b.limite - a.gastado / a.limite),
       ultimoGasto: ultimoRes.rows[0].fecha,
       porDia: porDia(actual, diasContados),
       anterior: delMes(1).length

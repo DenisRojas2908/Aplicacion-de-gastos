@@ -1,8 +1,10 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import axios from '../utils/axios';
 import GastoModal from '../components/GastoModal';
 import IngresoModal from '../components/IngresoModal';
 import LoteModal from '../components/LoteModal';
+import { formatCurrency, getTodayInputDate } from '../utils/formatters';
+import { estadoLimite } from '../utils/presupuesto';
 import toast from 'react-hot-toast';
 
 const RegistroContext = createContext();
@@ -37,6 +39,28 @@ export const RegistroProvider = ({ children }) => {
     axios.get('/gastos/sugerencias')
       .then((res) => setSugerencias(res.data))
       .catch((error) => console.error('Error fetching sugerencias:', error));
+  }, [version]);
+
+  // Avisa cuando un cambio acerca o pasa una categoría de su límite. La primera carga solo sirve de referencia.
+  const limitesPrevios = useRef(null);
+  useEffect(() => {
+    let vigente = true;
+    axios.get('/presupuestos', { params: { hoy: getTodayInputDate() } }).then(({ data }) => {
+      if (!vigente) return;
+      const clave = `${data.anio}-${data.mes}`;
+      const previos = limitesPrevios.current?.clave === clave ? limitesPrevios.current.categorias : null;
+      limitesPrevios.current = { clave, categorias: data.categorias };
+      data.categorias.forEach((c) => {
+        const antes = previos?.find((p) => p.id === c.id);
+        // Al cambiar el límite no se avisa: la persona ya lo está viendo.
+        if (!antes || antes.limite !== c.limite || c.gastado <= antes.gastado) return;
+        const estado = estadoLimite(c.gastado, c.limite);
+        if (estado === estadoLimite(antes.gastado, antes.limite)) return;
+        if (estado === 'pasado') toast(`Te pasaste en ${c.nombre}: ${formatCurrency(c.gastado)} de ${formatCurrency(c.limite)}`, { icon: '🚨', duration: 6000 });
+        if (estado === 'cerca') toast(`${c.nombre}: te quedan ${formatCurrency(c.limite - c.gastado)} de ${formatCurrency(c.limite)}`, { icon: '⚠️', duration: 6000 });
+      });
+    }).catch((error) => console.error('Error fetching presupuestos:', error));
+    return () => { vigente = false; };
   }, [version]);
 
   const abrir = useCallback((tipo, registro = null) => {
