@@ -54,7 +54,53 @@ const detallar = (filas) => {
   ];
 };
 
+const porCategoria = (filas) =>
+  [...agrupar(filas, (g) => g.categoria_id)].map(([id, grupo]) => ({
+    id,
+    nombre: grupo[0].categoria,
+    icono: grupo[0].icono,
+    total: aSoles(sumar(grupo)),
+    cantidad: grupo.length,
+    detalle: detallar(grupo),
+  })).sort((a, b) => b.total - a.total);
+
 class Analisis {
+  // Un año completo o, si está en curso, lo que va de él hasta hoy.
+  static async obtenerAnio(usuarioId, anio, hoy) {
+    const desde = `${anio}-01-01`;
+    const hasta = `${anio}-12-31` < hoy ? `${anio}-12-31` : hoy;
+    const [gastosRes, ingresosRes] = await Promise.all([
+      pool.query(
+        `SELECT g.monto, g.descripcion, EXTRACT(MONTH FROM g.fecha)::int AS mes, c.id AS categoria_id,
+                c.nombre AS categoria, c.icono, s.nombre AS subcategoria
+         FROM gastos g
+         JOIN categorias c ON c.id = g.categoria_id
+         LEFT JOIN subcategorias s ON s.id = g.subcategoria_id
+         WHERE g.usuario_id = $1 AND g.fecha BETWEEN $2 AND $3`,
+        [usuarioId, desde, hasta]
+      ),
+      pool.query(
+        'SELECT monto, EXTRACT(MONTH FROM fecha)::int AS mes FROM ingresos WHERE usuario_id = $1 AND fecha BETWEEN $2 AND $3',
+        [usuarioId, desde, hasta]
+      ),
+    ]);
+    const enCentimos = (filas) => filas.map((f) => ({ ...f, centimos: aCentimos(f.monto) }));
+    const gastos = enCentimos(gastosRes.rows);
+    const ingresos = enCentimos(ingresosRes.rows);
+    const delMes = (filas, mes) => aSoles(sumar(filas.filter((f) => f.mes === mes)));
+    const meses = Array.from({ length: 12 }, (_, i) => ({
+      anio, mes: i + 1, gastos: delMes(gastos, i + 1), ingresos: delMes(ingresos, i + 1),
+    }));
+    return {
+      total: aSoles(sumar(gastos)),
+      ingresos: aSoles(sumar(ingresos)),
+      saldo: aSoles(sumar(ingresos) - sumar(gastos)),
+      mesesConGastos: meses.filter((m) => m.gastos > 0).length,
+      meses,
+      categorias: porCategoria(gastos),
+    };
+  }
+
   // hoy: fecha local del usuario (YYYY-MM-DD). El servidor está en UTC.
   static async obtener(usuarioId, mes, anio, hoy) {
     const desde = `${claveMes(anio, mes - 11)}-01`;
@@ -118,14 +164,7 @@ class Analisis {
     };
 
     const anteriorPorCategoria = agrupar(anterior, (g) => g.categoria_id);
-    const categorias = [...agrupar(actual, (g) => g.categoria_id)].map(([id, filas]) => ({
-      id,
-      nombre: filas[0].categoria,
-      icono: filas[0].icono,
-      total: aSoles(sumar(filas)),
-      cantidad: filas.length,
-      detalle: detallar(filas),
-    })).sort((a, b) => b.total - a.total);
+    const categorias = porCategoria(actual);
 
     const cambios = [...new Set([...categorias.map((c) => c.id), ...anteriorPorCategoria.keys()])].map((id) => {
       const antes = anteriorPorCategoria.get(id) || [];
