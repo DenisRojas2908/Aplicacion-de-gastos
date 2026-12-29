@@ -5,12 +5,65 @@ import Categoria from './Categoria';
 import { Cargando } from './Encabezado';
 import { GraficoMeses, Leyenda } from './Graficos';
 import { useRegistro } from '../contexts/RegistroContext';
-import { formatCurrency, getTodayInputDate } from '../utils/formatters';
+import { formatCurrency, formatDate, getMonthName, getTodayInputDate } from '../utils/formatters';
+
+const conSigno = (monto) => formatCurrency(monto).replace('-', '−');
+
+// Sin "S/" en cada celda: así entran las cuatro columnas en un teléfono.
+const numero = (monto) => monto.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace('-', '−');
+
+const TablaMeses = ({ meses }) => (
+  <table className="mt-4 w-full text-right text-sm tabular-nums">
+    <thead className="text-neutral-600">
+      <tr className="border-b border-neutral-200">
+        <th scope="col" className="py-2 text-left font-medium">Mes</th>
+        <th scope="col" className="py-2 font-medium">Ingresos</th>
+        <th scope="col" className="py-2 font-medium">Gastos</th>
+        <th scope="col" className="py-2 font-medium">Saldo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {meses.filter((m) => m.gastos > 0 || m.ingresos > 0).map((m) => {
+        const saldo = Math.round((m.ingresos - m.gastos) * 100) / 100;
+        return (
+          <tr key={m.mes} data-testid="saldo-mes" className="border-b border-neutral-100 last:border-0">
+            <th scope="row" className="py-2 text-left font-normal text-neutral-800"><span className="sm:hidden">{getMonthName(m.mes).slice(0, 3)}</span><span className="hidden sm:inline">{getMonthName(m.mes)}</span></th>
+            <td className="py-2 text-neutral-600">{numero(m.ingresos)}</td>
+            <td className="py-2 text-neutral-600">{numero(m.gastos)}</td>
+            <td className={`py-2 font-semibold ${saldo < 0 ? 'text-danger-700' : 'text-neutral-800'}`}>{numero(saldo)}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+);
+
+const cuantos = (n) => `${n} ${n === 1 ? 'gasto' : 'gastos'}`;
+
+const Historial = ({ historial: h }) => (
+  <section className="card">
+    <h2 className="font-semibold text-neutral-800">Todo tu historial</h2>
+    <p className="text-sm text-neutral-600">Desde tu primer gasto, el {formatDate(h.desde)}</p>
+    <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {[
+        ['Promedio por día', formatCurrency(h.promedioDia), h.dias === 1 ? 'en 1 día con gastos' : `contando los ${h.dias} días con gastos`],
+        ['Día que más gastaste', formatCurrency(h.diaMayor.total), `${formatDate(h.diaMayor.fecha)} · ${cuantos(h.diaMayor.cantidad)}`],
+        ['Categoría con más gasto', formatCurrency(h.categoriaMayor.total), `${h.categoriaMayor.icono || ''} ${h.categoriaMayor.nombre} · ${cuantos(h.categoriaMayor.cantidad)}`],
+      ].map(([titulo, valor, detalle]) => (
+        <div key={titulo}>
+          <dt className="text-sm text-neutral-600">{titulo}</dt>
+          <dd data-testid={titulo} className="text-xl font-semibold tabular-nums text-neutral-800">{valor}</dd>
+          <dd className="text-sm text-neutral-500">{detalle}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+);
 
 const Total = ({ titulo, valor, color }) => (
   <div className="card min-w-0">
     <p className="text-sm text-neutral-600">{titulo}</p>
-    <p data-testid={titulo} className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl" style={{ color }}>{formatCurrency(valor).replace('-', '−')}</p>
+    <p data-testid={titulo} className="whitespace-nowrap text-xl font-bold tabular-nums sm:text-2xl" style={{ color }}>{conSigno(valor)}</p>
   </div>
 );
 
@@ -79,8 +132,11 @@ const AnalisisAnual = () => {
               <p className="text-sm text-neutral-600">Si la barra supera la línea, gastaste más de lo que ingresó</p>
               <Leyenda items={[{ color: '#E4572E', texto: 'Gastos' }, { color: '#292320', texto: 'Ingresos', linea: true }]} />
               <GraficoMeses meses={datos.meses} elegido={periodo} />
+              <TablaMeses meses={datos.meses} />
             </section>
           )}
+
+          {datos.historial && <Historial historial={datos.historial} />}
         </>
       )}
     </div>

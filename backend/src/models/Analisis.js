@@ -69,7 +69,7 @@ class Analisis {
   static async obtenerAnio(usuarioId, anio, hoy) {
     const desde = `${anio}-01-01`;
     const hasta = `${anio}-12-31` < hoy ? `${anio}-12-31` : hoy;
-    const [gastosRes, ingresosRes] = await Promise.all([
+    const [gastosRes, ingresosRes, historial] = await Promise.all([
       pool.query(
         `SELECT g.monto, g.descripcion, EXTRACT(MONTH FROM g.fecha)::int AS mes, c.id AS categoria_id,
                 c.nombre AS categoria, c.icono, s.nombre AS subcategoria
@@ -83,6 +83,7 @@ class Analisis {
         'SELECT monto, EXTRACT(MONTH FROM fecha)::int AS mes FROM ingresos WHERE usuario_id = $1 AND fecha BETWEEN $2 AND $3',
         [usuarioId, desde, hasta]
       ),
+      this.obtenerHistorial(usuarioId, hoy),
     ]);
     const enCentimos = (filas) => filas.map((f) => ({ ...f, centimos: aCentimos(f.monto) }));
     const gastos = enCentimos(gastosRes.rows);
@@ -98,6 +99,36 @@ class Analisis {
       mesesConGastos: meses.filter((m) => m.gastos > 0).length,
       meses,
       categorias: porCategoria(gastos),
+      historial,
+    };
+  }
+
+  // Estadísticas de todos los gastos registrados hasta hoy, sin importar el año.
+  static async obtenerHistorial(usuarioId, hoy) {
+    const [diasRes, categoriaRes] = await Promise.all([
+      pool.query(
+        `SELECT fecha::text AS fecha, SUM(monto)::float AS total, COUNT(*)::int AS cantidad
+         FROM gastos WHERE usuario_id = $1 AND fecha <= $2
+         GROUP BY fecha ORDER BY fecha`,
+        [usuarioId, hoy]
+      ),
+      pool.query(
+        `SELECT c.nombre, c.icono, SUM(g.monto)::float AS total, COUNT(*)::int AS cantidad
+         FROM gastos g JOIN categorias c ON c.id = g.categoria_id
+         WHERE g.usuario_id = $1 AND g.fecha <= $2
+         GROUP BY c.id ORDER BY 3 DESC, c.nombre LIMIT 1`,
+        [usuarioId, hoy]
+      ),
+    ]);
+    const dias = diasRes.rows;
+    if (!dias.length) return null;
+    const centimos = dias.reduce((suma, d) => suma + aCentimos(d.total), 0);
+    return {
+      desde: dias[0].fecha,
+      dias: dias.length,
+      promedioDia: aSoles(centimos / dias.length),
+      diaMayor: dias.reduce((mayor, d) => (d.total > mayor.total ? d : mayor)),
+      categoriaMayor: categoriaRes.rows[0],
     };
   }
 
