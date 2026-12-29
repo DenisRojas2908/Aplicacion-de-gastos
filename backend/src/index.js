@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
+const pool = require('./config/database');
 require('dotenv').config();
 
 // Importar rutas
@@ -97,6 +98,19 @@ app.get('/api/health', (req, res) => {
     message: 'API de Finanzas Personales funcionando correctamente',
     timestamp: new Date().toISOString()
   });
+});
+
+// La visita un cron externo para que ni Render ni Supabase se pausen por inactividad.
+// Consulta la base a propósito (/api/health no lo hace) y no expone datos.
+app.get('/api/activo', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    await pool.query('SELECT id FROM categorias LIMIT 1');
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Error consultando la base:', error);
+    res.status(503).json({ ok: false });
+  }
 });
 
 // Manejo de errores 404
